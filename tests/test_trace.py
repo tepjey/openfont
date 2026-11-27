@@ -27,7 +27,7 @@ def test_baseline_mapping():
     m = np.zeros((200, 100), np.uint8)
     m[100:140, 20:80] = 255  # bottom edge at 0.70 * 200 = baseline
     ys = [y for c in trace(m) for _, y in c]
-    assert min(ys) == pytest.approx(0, abs=15) and max(ys) == pytest.approx(200, abs=15)
+    assert min(ys) == pytest.approx(0, abs=25) and max(ys) == pytest.approx(357, abs=25)  # 0.2 box = 0.2 * K
 
 
 def test_specks_dropped_and_empty_ok():
@@ -41,3 +41,11 @@ def test_island_inside_hole_is_outer():
     cv2.circle(m, (100, 100), 10, 255, -1)
     areas = [signed_area(c) for c in trace(m)]
     assert sum(a < 0 for a in areas) == 2 and sum(a > 0 for a in areas) == 1
+
+
+def test_xheight_guide_maps_to_500_units():
+    from openfont.template import XHEIGHT
+    m = np.zeros((200, 100), np.uint8)
+    m[round(XHEIGHT * 200):140, 20:80] = 255  # ink from x-height guide to baseline
+    ys = [y for c in trace(m) for _, y in c]
+    assert max(ys) == pytest.approx(500, abs=25) and min(ys) == pytest.approx(0, abs=25)

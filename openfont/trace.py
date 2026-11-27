@@ -2,9 +2,11 @@
 import cv2
 import numpy as np
 
-from .template import BASELINE
+from .template import BASELINE, XHEIGHT
 
 UPM = 1000
+XHEIGHT_UNITS = 500  # the template's x-height guide lands here, like a typical text font
+K = XHEIGHT_UNITS / (BASELINE - XHEIGHT)  # font units per box height
 MIN_AREA = 20  # px^2
 
 
@@ -14,7 +16,7 @@ def _area(pts):
 
 
 def trace(mask: np.ndarray) -> list[list[tuple[float, float]]]:
-    """Mask height maps to UPM. Outer contours clockwise, holes counter-clockwise (TrueType)."""
+    """Box height maps to K units, x-height guide to 500, baseline to 0. Outer contours clockwise, holes counter-clockwise (TrueType)."""
     h = mask.shape[0]
     smooth = cv2.GaussianBlur(mask, (0, 0), 1.5)
     _, smooth = cv2.threshold(smooth, 127, 255, cv2.THRESH_BINARY)
@@ -26,7 +28,7 @@ def trace(mask: np.ndarray) -> list[list[tuple[float, float]]]:
         c = cv2.approxPolyDP(c, 1.0, True).reshape(-1, 2).astype(float)
         if len(c) < 3:
             continue
-        pts = np.column_stack([c[:, 0] * UPM / h, (BASELINE - c[:, 1] / h) * UPM])
+        pts = np.column_stack([c[:, 0] * K / h, (BASELINE - c[:, 1] / h) * K])
         is_hole = hier[0][i][3] != -1
         if (_area(pts) > 0) != is_hole:  # outer must be clockwise (negative area), hole the opposite
             pts = pts[::-1]

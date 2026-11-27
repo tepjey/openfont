@@ -1,11 +1,14 @@
 """On-disk project state under data/: uploads, extracted glyph previews, settings, built font."""
 import json
+import os
+import threading
 from pathlib import Path
 
 import cv2
 
 from .charset import CHARS, VARIANTS, file_stem
 
+_LOCK = threading.Lock()  # Flask's dev server is threaded; serialize project.json read-modify-write
 DEFAULTS = {"family": "My Handwriting", "threshold": {str(p): 0 for p in range(VARIANTS)}, "disabled": []}
 
 
@@ -19,12 +22,17 @@ class Store:
     @property
     def settings(self):
         p = self.root / "project.json"
-        saved = json.loads(p.read_text("utf-8")) if p.exists() else {}
+        with _LOCK:
+            saved = json.loads(p.read_text("utf-8")) if p.exists() else {}
         return {**DEFAULTS, **saved}
 
     def save_settings(self, d):
-        s = {**self.settings, **d}
-        (self.root / "project.json").write_text(json.dumps(s, indent=2), "utf-8")
+        p = self.root / "project.json"
+        with _LOCK:
+            saved = json.loads(p.read_text("utf-8")) if p.exists() else {}
+            tmp = p.with_suffix(".tmp")
+            tmp.write_text(json.dumps({**DEFAULTS, **saved, **d}, indent=2), "utf-8")
+            os.replace(tmp, p)  # atomic: readers never see a half-written file
 
     def save_upload(self, page, data):
         (self.root / "uploads" / f"page{page}.img").write_bytes(data)

@@ -1,7 +1,6 @@
 """Render handwritten-looking note pages from a built font, with per-letter versions and jitter."""
 import math
 import random
-from functools import lru_cache
 
 from fontTools.ttLib import TTFont
 from PIL import Image, ImageColor, ImageDraw, ImageFont
@@ -14,7 +13,6 @@ MARGIN = 120
 RULE = (200, 215, 240)
 
 
-@lru_cache(maxsize=8)
 def _versions(font_path):
     """char -> list of codepoints (default + PUA alternates) present in the font."""
     cmap = TTFont(font_path)["cmap"].getBestCmap()

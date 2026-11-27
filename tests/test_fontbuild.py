@@ -21,7 +21,7 @@ def test_glyph_metrics_sane(built_font):
     f = TTFont(built_font)
     adv, lsb = f["hmtx"]["a"]
     assert lsb == 40 and 150 < adv < 1000
-    assert f["hmtx"]["space"][0] == 300
+    assert f["hmtx"]["space"][0] == 350
     g = f["glyf"]["g"]
     g.recalcBounds(f["glyf"])
     assert g.yMin < -50  # descender below baseline
@@ -77,3 +77,16 @@ def _chain_rules(gsub):
             single = gsub.LookupList.Lookup[st.SubstLookupRecord[0].LookupListIndex].SubTable[0].mapping
             rules.append((back, inp, single))
     return rules
+
+
+def test_calt_registered_for_latin(built_font):
+    scripts = [s.ScriptTag for s in TTFont(built_font)["GSUB"].table.ScriptList.ScriptRecord]
+    assert "latn" in scripts
+
+
+def test_vertical_metrics_cover_glyphs(built_font):
+    f = TTFont(built_font)
+    ymax = max(getattr(f["glyf"][n], "yMax", 0) for n in f.getGlyphOrder())
+    ymin = min(getattr(f["glyf"][n], "yMin", 0) for n in f.getGlyphOrder())
+    assert f["hhea"].ascent >= ymax and f["hhea"].descent <= ymin
+    assert f["OS/2"].usWinAscent >= ymax and -f["OS/2"].usWinDescent <= ymin

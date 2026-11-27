@@ -56,3 +56,13 @@ def test_overflow_makes_more_pages_and_pdf(built_font, tmp_path):
     assert len(pages) > 1
     save_pdf(pages, tmp_path / "n.pdf")
     assert (tmp_path / "n.pdf").read_bytes()[:4] == b"%PDF"
+
+
+def test_notes_see_rebuilt_font(sample_glyphs, tmp_path):
+    from openfont.fontbuild import build_font
+    from openfont.notes import _versions
+    path = str(tmp_path / "f.ttf")
+    build_font({k: v for k, v in sample_glyphs.items() if k[0] != "Q"}, "F", path)
+    assert "Q" not in _versions(path)
+    build_font(sample_glyphs, "F", path)
+    assert "Q" in _versions(path)

@@ -3,13 +3,15 @@ import io
 
 import cv2
 import numpy as np
-from PIL import Image, ImageOps, UnidentifiedImageError
+from PIL import Image, ImageOps
 
 from .template import ARUCO_DICT, MARKER, PAGE_PX, _marker_origins, box_rects
 
 CORNER_NAMES = ["top-left", "top-right", "bottom-right", "bottom-left"]
 INSET = 14  # px (~1.2 mm): keeps the printed box border out of the crop
-MIN_SPECK, MIN_INK = 30, 40
+MIN_SPECK, MIN_INK = 12, 12  # small enough to keep the dot of a fine-tip '.' or 'i'
+MIN_C = 8  # adaptive-threshold constant floor: below this, paper grain becomes 'ink'
+MAX_SIDE = 5000  # canonical page is 2480x3508; bigger photos only cost memory
 
 
 class ExtractError(Exception):
@@ -18,8 +20,13 @@ class ExtractError(Exception):
 
 def load_image(data: bytes) -> np.ndarray:
     try:
-        img = ImageOps.exif_transpose(Image.open(io.BytesIO(data))).convert("RGB")
-    except (UnidentifiedImageError, OSError) as e:
+        img = Image.open(io.BytesIO(data))
+        img.draft("RGB", (MAX_SIDE, MAX_SIDE))  # JPEG: decode at reduced size directly
+        img = ImageOps.exif_transpose(img).convert("RGB")
+        img.thumbnail((MAX_SIDE, MAX_SIDE))
+    except Image.DecompressionBombError as e:
+        raise ExtractError("That photo is too large. Resize it below 50 megapixels and try again.") from e
+    except Exception as e:  # undecodable formats (HEIC) and malformed EXIF alike
         raise ExtractError("Couldn't read that image. Save it as JPG or PNG and try again.") from e
     return cv2.cvtColor(np.array(img), cv2.COLOR_RGB2BGR)
 
@@ -54,16 +61,22 @@ def warp_page(img_bgr: np.ndarray) -> tuple[int, np.ndarray]:
 
 
 def _clean(mask):
+    """Drop specks, and printed box-border lines that leak in when the page is curled or misregistered."""
+    H, W = mask.shape
     n, labels, stats, _ = cv2.connectedComponentsWithStats(mask, connectivity=8)
     keep = np.zeros(n, bool)
-    keep[1:] = stats[1:, cv2.CC_STAT_AREA] >= MIN_SPECK
+    for i in range(1, n):
+        x, y, w, h, area = stats[i]
+        near_edge = min(x, y, W - x - w, H - y - h) <= 10
+        line_like = (w >= 0.6 * W and h <= 8) or (h >= 0.6 * H and w <= 8)
+        keep[i] = area >= MIN_SPECK and not (near_edge and line_like)
     return np.where(keep[labels], 255, 0).astype(np.uint8)
 
 
 def extract_glyphs(page_gray: np.ndarray, threshold_offset: int = 0) -> dict[str, tuple[np.ndarray, list[str]]]:
     """Masks are full box size (BOX_H x BOX_W), ink=255; flags from {'empty', 'edge'}."""
     ink = cv2.adaptiveThreshold(page_gray, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV,
-                                51, 15 + threshold_offset)
+                                51, max(MIN_C, 15 + threshold_offset))
     out = {}
     for ch, (x, y, w, h) in box_rects():
         m = _clean(ink[y + INSET:y + h - INSET, x + INSET:x + w - INSET])

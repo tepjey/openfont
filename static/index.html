@@ -169,7 +169,7 @@ let seed = 7;
 async function api(url, opts = {}) {
   const r = await fetch(url, opts);
   if (!r.ok) {
-    let msg = `Request failed (${r.status}).`;
+    let msg = r.status === 413 ? "That photo is over 40 MB. Resize it and try again." : `Request failed (${r.status}).`;
     try { msg = (await r.json()).error || msg; } catch {}
     throw new Error(msg);
   }
@@ -250,7 +250,7 @@ function renderThresholds(pages, thresholds) {
   row.replaceChildren();
   [...pages].sort().forEach((p) => {
     const label = document.createElement("label");
-    label.innerHTML = `Page ${p + 1} ink <input type="range" min="-30" max="60" step="5"> <span></span>`;
+    label.innerHTML = `Page ${p + 1} ink <input type="range" min="-45" max="7" step="4"> <span></span>`;
     const input = label.querySelector("input"), out = label.querySelector("span");
     input.value = -(thresholds[String(p)] || 0); // right = thicker ink
     out.textContent = input.value > 0 ? "thicker" : input.value < 0 ? "thinner" : "";
@@ -303,7 +303,7 @@ async function preview() {
   clearTimeout(timer);
   timer = setTimeout(async () => {
     try {
-      const blob = await (await postJSON("/notes", noteBody("png"))).blob();
+      const blob = await (await postJSON("/notes", { ...noteBody("png"), first_page: true })).blob();
       const img = new Image();
       img.alt = "Preview of your handwritten note";
       img.src = URL.createObjectURL(blob);
@@ -318,7 +318,8 @@ async function preview() {
 async function download(format) {
   try {
     const blob = await (await postJSON("/notes", noteBody(format))).blob();
-    const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: `notes.${format}` });
+    const ext = blob.type === "application/zip" ? "zip" : format; // multi-page PNG comes as a zip
+    const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: `notes.${ext}` });
     a.click();
   } catch (e) { $("preview").textContent = e.message; }
 }

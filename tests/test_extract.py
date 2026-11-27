@@ -59,3 +59,38 @@ def test_mask_is_full_box_size():
     from openfont.template import BOX_H, BOX_W
     m, _ = extract_glyphs(warp_page(phone_photo(filled_page(0)))[1])["A"]
     assert m.shape == (BOX_H, BOX_W)
+
+
+def test_extreme_threshold_keeps_empty_boxes_empty():
+    gray = cv2.cvtColor(np.array(render_page(0)), cv2.COLOR_RGB2GRAY)
+    noisy = np.clip(gray.astype(int) + np.random.default_rng(0).integers(-6, 7, gray.shape), 0, 255).astype(np.uint8)
+    assert "empty" in extract_glyphs(noisy, threshold_offset=-30)["A"][1]
+
+
+def test_border_line_leaking_into_crop_is_ignored():
+    from openfont.template import box_rects
+    gray = cv2.cvtColor(np.array(render_page(0)), cv2.COLOR_RGB2GRAY)
+    _, (x, y, w, h) = box_rects()[0]
+    cv2.line(gray, (x + 10, y + 16), (x + w - 10, y + 17), 150, 2)  # misregistered top border
+    assert "empty" in extract_glyphs(gray)["A"][1]
+
+
+def test_small_dot_kept():
+    from openfont.template import box_rects
+    gray = cv2.cvtColor(np.array(render_page(0)), cv2.COLOR_RGB2GRAY)
+    x, y, w, h = dict(box_rects())["."]
+    cv2.circle(gray, (x + w // 2, y + 140), 2, 20, -1)
+    assert "empty" not in extract_glyphs(gray)["."][1]
+
+
+def test_decompression_bomb_is_clean_error(monkeypatch):
+    from PIL import Image
+    ok, buf = cv2.imencode(".png", np.zeros((300, 300, 3), np.uint8))
+    monkeypatch.setattr(Image, "MAX_IMAGE_PIXELS", 1000)
+    with pytest.raises(ExtractError):
+        load_image(buf.tobytes())
+
+
+def test_huge_photo_is_downscaled():
+    ok, buf = cv2.imencode(".jpg", np.full((7000, 5000, 3), 255, np.uint8))
+    assert max(load_image(buf.tobytes()).shape[:2]) <= 5000

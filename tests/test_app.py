@@ -99,3 +99,49 @@ def test_cross_origin_post_rejected(client):
 def test_same_origin_post_allowed(client):
     r = client.post("/settings", json={"family": "x"}, headers={"Origin": "http://127.0.0.1:5000"})
     assert r.status_code == 200
+
+
+def test_long_note_png_returns_zip_of_pages(client):
+    import zipfile
+    upload(client, 0)
+    client.post("/build")
+    r = client.post("/notes", json={"text": "word " * 3000, "format": "png"})
+    assert r.mimetype == "application/zip"
+    names = zipfile.ZipFile(io.BytesIO(r.data)).namelist()
+    assert len(names) > 1 and names[0] == "notes-1.png"
+
+
+def test_build_with_untraceable_glyphs_is_400(tmp_path):
+    import numpy as np
+    from openfont.store import Store
+    app = create_app(tmp_path)
+    m = np.zeros((200, 240), np.uint8)
+    m[100, 40:200] = 255  # 1px hairline: passes ink count, vanishes when traced
+    Store(tmp_path).save_glyphs(0, {"A": (m, [])})
+    r = app.test_client().post("/build")
+    assert r.status_code == 400 and "error" in r.json
+
+
+def test_threshold_offset_is_clamped(client):
+    upload(client, 0)
+    client.post("/page/0/threshold", json={"offset": -60})
+    assert client.get("/settings").json["threshold"]["0"] >= -12
+
+
+def test_concurrent_settings_writes_never_corrupt(tmp_path):
+    import threading
+    from openfont.store import Store
+    s, errors = Store(tmp_path), []
+
+    def hammer(i):
+        try:
+            for _ in range(40):
+                s.save_settings({"family": "x" * (i % 7 + 1)})
+                s.settings
+        except Exception as e:
+            errors.append(e)
+
+    ts = [threading.Thread(target=hammer, args=(i,)) for i in range(8)]
+    [t.start() for t in ts]
+    [t.join() for t in ts]
+    assert errors == []

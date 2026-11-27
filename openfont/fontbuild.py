@@ -9,8 +9,8 @@ from .charset import CHARS, VARIANTS, glyph_name
 from .trace import UPM, trace
 
 PUA_BASE = 0xE000  # alternate k of CHARS[i] -> PUA_BASE + i*2 + (k-1); lets Pillow address alternates
-LSB, RSB, SPACE_ADV = 40, 40, 300
-ASCENT, DESCENT = 700, -300
+LSB, RSB, SPACE_ADV = 40, 40, 350
+MIN_ASCENT, MIN_DESCENT = 900, -300  # floors; real values come from the glyph bounds so nothing clips
 
 
 def _draw(contours):
@@ -59,21 +59,25 @@ def build_font(glyphs: dict, family: str, out_path: str) -> None:
             classes[v].append(name)
             cmap[ord(ch) if v == 0 else PUA_BASE + i * 2 + v - 1] = name
 
+    ys = [y for c in traced.values() for contours in c for pts in contours for _, y in pts]
+    ascent, descent = max(MIN_ASCENT, round(max(ys))), min(MIN_DESCENT, round(min(ys)))
+
     fb = FontBuilder(UPM, isTTF=True)
     fb.setupGlyphOrder(order)
     fb.setupCharacterMap(cmap)
     fb.setupGlyf(glyf)
     fb.setupHorizontalMetrics(hmtx)
-    fb.setupHorizontalHeader(ascent=ASCENT + 200, descent=DESCENT)
+    fb.setupHorizontalHeader(ascent=ascent, descent=descent, lineGap=0)
     ps = re.sub(r"[^A-Za-z0-9]", "", family) or "MyHandwriting"
     fb.setupNameTable({"familyName": family, "styleName": "Regular", "fullName": f"{family} Regular",
                        "psName": f"{ps}-Regular", "uniqueFontIdentifier": f"OpenFont:{ps}-Regular",
                        "version": "Version 1.000"})
-    fb.setupOS2(sTypoAscender=ASCENT, sTypoDescender=DESCENT, sTypoLineGap=200,
-                usWinAscent=ASCENT + 200, usWinDescent=-DESCENT, sxHeight=280, sCapHeight=600, fsType=0)
+    fb.setupOS2(sTypoAscender=ascent, sTypoDescender=descent, sTypoLineGap=0,
+                usWinAscent=ascent, usWinDescent=-descent, sxHeight=500, sCapHeight=750, fsType=0)
     fb.setupPost()
 
-    fea = "".join(f"@V{v} = [{' '.join(names)}];\n" for v, names in enumerate(classes))
+    fea = "languagesystem DFLT dflt;\nlanguagesystem latn dflt;\n"
+    fea += "".join(f"@V{v} = [{' '.join(names)}];\n" for v, names in enumerate(classes))
     # one chaining lookup applied left to right; its backtrack sees already-substituted glyphs,
     # so a run cycles V0 -> V1 -> V2 -> V0 ...; anything outside the classes (space) resets it
     fea += "feature calt {\n  sub @V0 @V0' by @V1;\n  sub @V1 @V0' by @V2;\n} calt;\n"

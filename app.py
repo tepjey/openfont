@@ -3,6 +3,7 @@ import io
 import re
 import threading
 import webbrowser
+import zipfile
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -72,7 +73,7 @@ def create_app(data_dir: Path) -> Flask:
         if data is None:
             return err(f"Page {n + 1} hasn't been uploaded yet.", 404)
         try:
-            offset = max(-30, min(60, int((request.get_json(silent=True) or {}).get("offset", 0))))
+            offset = max(-7, min(45, int((request.get_json(silent=True) or {}).get("offset", 0))))
         except (TypeError, ValueError):
             return err("offset must be a number.")
         th = store.settings["threshold"]
@@ -111,7 +112,10 @@ def create_app(data_dir: Path) -> Flask:
         g = store.glyphs()
         if not g:
             return err("Upload at least one filled template page first.")
-        build_font(g, store.settings["family"], str(store.font_path))
+        try:
+            build_font(g, store.settings["family"], str(store.font_path))
+        except ValueError:
+            return err("No usable letters found: strokes may be too faint. Try a darker pen or the ink slider.")
         return jsonify(ok=True, family=store.settings["family"], characters=len({c for c, _ in g}))
 
     @app.get("/font.ttf")
@@ -140,9 +144,17 @@ def create_app(data_dir: Path) -> Flask:
             save_pdf(pages, buf)
             buf.seek(0)
             return send_file(buf, mimetype="application/pdf", download_name="notes.pdf")
-        pages[0].save(buf, "PNG")
+        if len(pages) == 1 or b.get("first_page"):
+            pages[0].save(buf, "PNG")
+            buf.seek(0)
+            return send_file(buf, mimetype="image/png", download_name="notes.png")
+        with zipfile.ZipFile(buf, "w") as z:  # one PNG per page
+            for i, page in enumerate(pages, 1):
+                png = io.BytesIO()
+                page.save(png, "PNG")
+                z.writestr(f"notes-{i}.png", png.getvalue())
         buf.seek(0)
-        return send_file(buf, mimetype="image/png", download_name="notes.png")
+        return send_file(buf, mimetype="application/zip", download_name="notes.zip")
 
     return app
 
