@@ -6,8 +6,7 @@ from .template import BASELINE, XHEIGHT
 
 UPM = 1000
 XHEIGHT_UNITS = 500  # the template's x-height guide lands here, like a typical text font
-K = XHEIGHT_UNITS / (BASELINE - XHEIGHT)  # font units per box height
-MIN_AREA = 20  # px^2
+MIN_AREA = 8  # px^2: small enough to keep a ballpoint i-dot
 
 
 def _area(pts):
@@ -15,11 +14,15 @@ def _area(pts):
     return 0.5 * float(np.dot(x, np.roll(y, -1)) - np.dot(np.roll(x, -1), y))
 
 
-def trace(mask: np.ndarray) -> list[list[tuple[float, float]]]:
-    """Box height maps to K units, x-height guide to 500, baseline to 0. Outer contours clockwise, holes counter-clockwise (TrueType)."""
+def trace(mask: np.ndarray, baseline: float = None, xheight: float = None) -> list[list[tuple[float, float]]]:
+    """Pixel row `baseline` maps to y=0 and `xheight` pixels to 500 units (defaults: the template's guides).
+    Outer contours clockwise, holes counter-clockwise (TrueType)."""
     h = mask.shape[0]
-    smooth = cv2.GaussianBlur(mask, (0, 0), 1.5)
-    _, smooth = cv2.threshold(smooth, 127, 255, cv2.THRESH_BINARY)
+    baseline = BASELINE * h if baseline is None else baseline
+    s = XHEIGHT_UNITS / ((BASELINE - XHEIGHT) * h if xheight is None else xheight)
+    # light smoothing; threshold below 50% so thin strokes and small dots aren't eroded away
+    smooth = cv2.GaussianBlur(mask, (0, 0), 1.0)
+    _, smooth = cv2.threshold(smooth, 96, 255, cv2.THRESH_BINARY)
     contours, hier = cv2.findContours(smooth, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_NONE)
     out = []
     for i, c in enumerate(contours):
@@ -28,7 +31,7 @@ def trace(mask: np.ndarray) -> list[list[tuple[float, float]]]:
         c = cv2.approxPolyDP(c, 1.0, True).reshape(-1, 2).astype(float)
         if len(c) < 3:
             continue
-        pts = np.column_stack([c[:, 0] * K / h, (BASELINE - c[:, 1] / h) * K])
+        pts = np.column_stack([c[:, 0] * s, (baseline - c[:, 1]) * s])
         is_hole = hier[0][i][3] != -1
         if (_area(pts) > 0) != is_hole:  # outer must be clockwise (negative area), hole the opposite
             pts = pts[::-1]

@@ -90,3 +90,19 @@ def test_vertical_metrics_cover_glyphs(built_font):
     ymin = min(getattr(f["glyf"][n], "yMin", 0) for n in f.getGlyphOrder())
     assert f["hhea"].ascent >= ymax and f["hhea"].descent <= ymin
     assert f["OS/2"].usWinAscent >= ymax and -f["OS/2"].usWinDescent <= ymin
+
+
+def test_small_high_writing_is_normalized(tmp_path):
+    import cv2
+    import numpy as np
+    from openfont.fontbuild import build_font
+    # every letter written small (x-height 30 px) and floating 15 px above the baseline tick (row 140)
+    glyphs = {}
+    for ch in "acemnorsuvwxz":
+        m = np.zeros((200, 240), np.uint8)
+        cv2.rectangle(m, (100, 95), (130, 125), 255, 4)
+        glyphs[(ch, 0)] = m
+    build_font(glyphs, "N", str(tmp_path / "n.ttf"))
+    g = TTFont(tmp_path / "n.ttf")["glyf"]
+    g["x"].recalcBounds(g)
+    assert abs(g["x"].yMin) < 40 and abs(g["x"].yMax - 500) < 40

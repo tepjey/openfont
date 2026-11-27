@@ -49,3 +49,17 @@ def test_xheight_guide_maps_to_500_units():
     m[round(XHEIGHT * 200):140, 20:80] = 255  # ink from x-height guide to baseline
     ys = [y for c in trace(m) for _, y in c]
     assert max(ys) == pytest.approx(500, abs=25) and min(ys) == pytest.approx(0, abs=25)
+
+
+def test_small_dot_survives_tracing():
+    m = np.zeros((200, 240), np.uint8)
+    cv2.circle(m, (120, 80), 3, 255, -1)  # ~29 px dot, like a ballpoint i-dot
+    m[95:125, 117:123] = 255
+    assert len(trace(m)) == 2
+
+
+def test_custom_baseline_and_xheight():
+    m = np.zeros((200, 100), np.uint8)
+    m[90:120, 20:80] = 255  # writer's x-height 30 px, sitting at row 120
+    ys = [y for c in trace(m, baseline=120, xheight=30) for _, y in c]
+    assert min(ys) == pytest.approx(0, abs=30) and max(ys) == pytest.approx(500, abs=30)

@@ -1,6 +1,8 @@
 """Ink masks -> installable TTF with 3 versions per character that cycle via OpenType `calt`."""
 import re
 
+import numpy as np
+
 from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
 from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.ttGlyphPen import TTGlyphPen
@@ -29,12 +31,33 @@ def _shift(contours):
     return [[(round(x + dx), round(y)) for x, y in c] for c in contours], round(xmax - xmin) + LSB + RSB
 
 
+XREF = "acemnorsuvwxz"  # flat-topped, no ascender/descender: their ink spans baseline to x-height
+
+
+def _writer_metrics(glyphs, v):
+    """(baseline row, x-height px) of how this page was actually written, or (None, None) to use the guides."""
+    bottoms, heights = [], []
+    for ch in XREF:
+        m = glyphs.get((ch, v))
+        rows = np.nonzero(m.any(axis=1))[0] if m is not None else []
+        if len(rows):
+            bottoms.append(rows.max())
+            heights.append(rows.max() - rows.min())
+    if len(bottoms) < 4 or np.median(heights) < 8:
+        return None, None
+    return float(np.median(bottoms)), float(np.median(heights))
+
+
 def build_font(glyphs: dict, family: str, out_path: str) -> None:
-    """glyphs maps (char, variant) -> ink mask; missing keys allowed."""
+    """glyphs maps (char, variant) -> ink mask; missing keys allowed.
+
+    Each page is scaled so the writer's own x-height is 500 units and their own baseline is 0,
+    so small or high writing still gives a normal-size font that sits on the line."""
     family = (family or "").strip() or "My Handwriting"
+    metrics = [_writer_metrics(glyphs, v) for v in range(VARIANTS)]
     traced = {}
     for ch in CHARS:
-        versions = [trace(glyphs[(ch, v)]) if (ch, v) in glyphs else [] for v in range(VARIANTS)]
+        versions = [trace(glyphs[(ch, v)], *metrics[v]) if (ch, v) in glyphs else [] for v in range(VARIANTS)]
         available = [c for c in versions if c]
         if available:  # missing versions copy the first available one
             traced[ch] = [c or available[0] for c in versions]
