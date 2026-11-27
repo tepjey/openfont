@@ -190,14 +190,9 @@ def render_notes(font_path, text, *, size=48, color="#1a2a6c", paper="A4", lined
         d = ImageDraw.Draw(pages[-1])
         pen = max(2, round(size * 0.07))
         x0, x1 = x0 - size * 0.06, x1 + size * 0.06
-        if mrng.random() < 0.25:  # heavy scribble
-            pts, k, xx = [], 0, x0
-            while xx <= x1:
-                pts.append((xx, baseline_at(xx) - (0.05 if k % 2 else 0.5) * size + mrng.uniform(-.04, .04) * size))
-                xx, k = xx + size * mrng.uniform(0.08, 0.14), k + 1
-        else:  # single wobbly strike through the middle of the x-height
-            pts = [(xx, baseline_at(xx) - 0.25 * size + mrng.uniform(-.04, .04) * size)
-                   for xx in np.linspace(x0, x1, 5)]
+        # single wobbly strike through the middle of the x-height
+        pts = [(xx, baseline_at(xx) - 0.25 * size + mrng.uniform(-.04, .04) * size)
+               for xx in np.linspace(x0, x1, 5)]
         d.line(pts, fill=ink, width=pen, joint="curve")
 
     for words in _paragraphs(text, versions):

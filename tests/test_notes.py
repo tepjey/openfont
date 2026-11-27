@@ -175,3 +175,11 @@ def test_mistakes_add_crossed_out_words(built_font):
     # a strike-through: some row has a long unbroken ink run
     runs = [max((len(s) for s in "".join("1" if v else "0" for v in row).split("0")), default=0) for row in messy]
     assert max(runs) > 60
+
+
+def test_cross_out_is_always_a_single_line(built_font):
+    for seed in range(12):
+        img = render_notes(built_font, "hello", size=60, seed=seed, lined=False, mistakes=1.0)[0]
+        m = np.array(img.convert("L")) < 128
+        runs = [max((len(s) for s in "".join("1" if v else "0" for v in row).split("0")), default=0) for row in m]
+        assert max(runs) > 60, f"seed {seed}: no strike line"
