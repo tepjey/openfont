@@ -1,0 +1,86 @@
+import io
+
+import cv2
+import pytest
+
+from app import create_app
+from openfont.charset import CHARS
+from tests.fixtures import filled_page, phone_photo
+
+
+@pytest.fixture
+def client(tmp_path):
+    return create_app(tmp_path).test_client()
+
+
+def upload(client, page, **kw):
+    ok, buf = cv2.imencode(".jpg", phone_photo(filled_page(page), **kw))
+    return client.post("/upload", data={"file": (io.BytesIO(buf.tobytes()), f"p{page}.jpg")})
+
+
+def test_full_flow(client):
+    for p in range(3):
+        r = upload(client, p)
+        assert r.status_code == 200 and r.json["page"] == p
+    assert len(client.get("/glyphs").json) == len(CHARS) * 3
+    client.post("/settings", json={"family": "Flow Hand"})
+    assert client.post("/build").status_code == 200
+    r = client.get("/font.ttf")
+    assert r.data[:4] == b"\x00\x01\x00\x00" and "Flow Hand.ttf" in r.headers["Content-Disposition"]
+    r = client.post("/notes", json={"text": "hi", "format": "pdf"})
+    assert r.mimetype == "application/pdf"
+    r = client.post("/notes", json={"text": "hi", "format": "png"})
+    assert r.mimetype == "image/png"
+
+
+def test_template_download(client):
+    assert client.get("/template.pdf").data[:4] == b"%PDF"
+
+
+def test_upper_and_lower_stored_separately(client):
+    upload(client, 0)
+    stems = {g["stem"] for g in client.get("/glyphs").json if g["char"] in "Aa"}
+    assert len(stems) == 2
+    assert client.get(f"/glyph/{min(stems)}.png").mimetype == "image/png"
+
+
+def test_bad_upload_is_400_with_message(client):
+    r = client.post("/upload", data={"file": (io.BytesIO(b"junk"), "x.heic")})
+    assert r.status_code == 400 and "JPG" in r.json["error"]
+
+
+def test_photo_without_markers_is_400(client):
+    ok, buf = cv2.imencode(".png", 255 * (filled_page(0)[:400, 1000:1400] > 0))
+    r = client.post("/upload", data={"file": (io.BytesIO(buf.tobytes()), "x.png")})
+    assert r.status_code == 400 and "marker" in r.json["error"]
+
+
+def test_disable_variant_respected(client):
+    upload(client, 0)
+    client.post("/settings", json={"disabled": ["0061_v0"]})
+    assert [g["enabled"] for g in client.get("/glyphs").json if g["stem"] == "0061_v0"] == [False]
+
+
+def test_threshold_reextracts(client):
+    upload(client, 0)
+    r = client.post("/page/0/threshold", json={"offset": 40})
+    assert r.status_code == 200
+    assert client.post("/page/2/threshold", json={"offset": 0}).status_code == 404
+
+
+def test_glyph_path_is_validated(client):
+    assert client.get("/glyph/..%2Fproject.png").status_code == 404
+
+
+def test_build_before_upload_is_400(client):
+    assert client.post("/build").status_code == 400
+
+
+def test_notes_before_build_is_400(client):
+    assert client.post("/notes", json={"text": "hi"}).status_code == 400
+
+
+def test_notes_bad_color_is_400(client):
+    upload(client, 0)
+    client.post("/build")
+    assert client.post("/notes", json={"text": "hi", "color": "nope"}).status_code == 400

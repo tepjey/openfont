@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenFont: your handwriting as a font</title>
+<style>
+  :root {
+    --paper: #fbfcfe;
+    --grid: #e3ebf6;
+    --ink: #1c2f6e;
+    --text: #23262d;
+    --muted: #677084;
+    --flag: #c2402a;
+    --ok: #2f7d4f;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    color: var(--text);
+    font: 16px/1.55 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    background-color: var(--paper);
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+  main { max-width: 900px; margin: 0 auto; padding: 48px 20px 96px; }
+  header h1 {
+    font-family: "Mine", "Ink Free", "Segoe Print", cursive;
+    font-weight: 400;
+    font-size: clamp(2.4rem, 6vw, 3.8rem);
+    line-height: 1.1;
+    color: var(--ink);
+    margin: 0 0 8px;
+  }
+  header p { margin: 0; color: var(--muted); max-width: 60ch; }
+  section {
+    background: #fff;
+    border: 1px solid #d5deec;
+    border-left: 4px solid var(--ink);
+    border-radius: 6px;
+    padding: 22px 24px;
+    margin-top: 28px;
+  }
+  section.locked { opacity: .55; }
+  h2 { font-size: 1.15rem; margin: 0 0 6px; display: flex; gap: 12px; align-items: baseline; }
+  h2 .n {
+    display: inline-grid; place-items: center;
+    width: 1.8rem; height: 1.8rem; border-radius: 50%;
+    background: var(--ink); color: #fff; font-size: .9rem; flex: none;
+  }
+  .hint { color: var(--muted); margin: 0 0 14px; max-width: 70ch; }
+  button, .btn {
+    font: inherit; font-weight: 600;
+    background: var(--ink); color: #fff;
+    border: 0; border-radius: 6px;
+    padding: 9px 16px; cursor: pointer; text-decoration: none;
+    display: inline-block;
+  }
+  button.secondary, .btn.secondary { background: #fff; color: var(--ink); border: 1.5px solid var(--ink); }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  :focus-visible { outline: 3px solid #7aa2ff; outline-offset: 2px; }
+  .drop {
+    border: 2px dashed #9fb2d6; border-radius: 8px;
+    padding: 28px; text-align: center; color: var(--muted); cursor: pointer;
+  }
+  .drop.over { background: #eef3fc; border-color: var(--ink); }
+  .log { list-style: none; padding: 0; margin: 12px 0 0; }
+  .log li { padding: 4px 0; }
+  .log .bad { color: var(--flag); }
+  .log .good { color: var(--ok); }
+  .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 12px; }
+  label { font-size: .92rem; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+  input[type=text], select, textarea, input[type=number] {
+    font: inherit; color: var(--text);
+    border: 1px solid #c3cee2; border-radius: 6px; padding: 7px 10px; background: #fff;
+  }
+  textarea { width: 100%; min-height: 140px; resize: vertical; }
+  .glyphs {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 10px; max-height: 520px; overflow: auto; padding: 2px;
+  }
+  .g { border: 1px solid #e1e7f2; border-radius: 6px; padding: 6px; }
+  .g b { font-size: .85rem; color: var(--muted); font-weight: 600; }
+  .g .vs { display: flex; gap: 4px; margin-top: 4px; }
+  .g button {
+    padding: 0; background: #fff; border: 2px solid transparent; border-radius: 4px; flex: 1;
+  }
+  .g button img { display: block; width: 100%; height: auto; }
+  .g button.flag { border-color: var(--flag); }
+  .g button.off img { opacity: .15; }
+  .g button.off { background: repeating-linear-gradient(45deg, #fff, #fff 5px, #f1f1f1 5px, #f1f1f1 10px); }
+  .legend { font-size: .88rem; color: var(--muted); margin-top: 10px; }
+  .legend span.f { color: var(--flag); font-weight: 600; }
+  .preview { margin-top: 14px; border: 1px solid #e1e7f2; border-radius: 6px; background: #fff; min-height: 80px; }
+  .preview img { display: block; width: 100%; height: auto; }
+  .tip { background: #f2f6fd; border-radius: 6px; padding: 10px 14px; font-size: .92rem; margin-top: 12px; }
+  .status { font-size: .92rem; margin-left: 4px; }
+  @media (max-width: 560px) { section { padding: 18px 16px; } }
+  @media (prefers-reduced-motion: no-preference) { .drop { transition: background .15s; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1 id="title">Your handwriting, as a font</h1>
+    <p>Fill in a template by hand, photograph it, and get a font you can install and type with, plus handwritten-looking notes. Everything stays on this computer.</p>
+  </header>
+
+  <section>
+    <h2><span class="n">1</span>Print the template</h2>
+    <p class="hint">Three pages. Each page is one version of every letter, so your font gets three slightly different shapes per letter. Use a dark pen, keep each character inside its box, and sit letters on the blue baseline tick.</p>
+    <a class="btn" href="/template.pdf" download>Download template (PDF)</a>
+  </section>
+
+  <section>
+    <h2><span class="n">2</span>Upload your filled pages</h2>
+    <p class="hint">Photos or scans, any order. Make sure all four black corner squares are in the shot.</p>
+    <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose photos to upload">
+      Drop photos here, or click to choose
+      <input type="file" id="file" accept="image/*" multiple hidden>
+    </div>
+    <ul class="log" id="log" aria-live="polite"></ul>
+  </section>
+
+  <section id="review">
+    <h2><span class="n">3</span>Check your letters</h2>
+    <p class="hint">Click a version to leave it out of the font. The other versions of that letter fill in for it.</p>
+    <div class="row" id="thresholds"></div>
+    <div class="glyphs" id="glyphs"><p class="hint">Upload a page to see your letters here.</p></div>
+    <p class="legend"><span class="f">Red outline</span>: box looked empty or the ink touched its edge. Check it, re-upload, or leave it out.</p>
+  </section>
+
+  <section id="build">
+    <h2><span class="n">4</span>Build your font and write notes</h2>
+    <div class="row">
+      <label>Font name <input type="text" id="family" maxlength="60" value="My Handwriting"></label>
+      <button id="buildBtn">Build font</button>
+      <a class="btn secondary" id="dl" href="/font.ttf" hidden>Download .ttf</a>
+      <span class="status" id="buildStatus" aria-live="polite"></span>
+    </div>
+    <p class="tip">To install: double-click the downloaded .ttf and choose <b>Install</b>. In Word, open Font &gt; Advanced and tick <b>Use Contextual Alternates</b> so repeated letters change shape.</p>
+
+    <div id="notes" hidden>
+      <h2 style="margin-top:22px">Write a note</h2>
+      <textarea id="text" aria-label="Note text">Dear Sam,
+Thanks for the lovely dinner on Saturday. The apple pie was even better than last time!
+See you soon.</textarea>
+      <div class="row" style="margin-top:10px">
+        <label>Size <input type="number" id="size" min="16" max="160" value="56" style="width:5em"></label>
+        <label>Ink <input type="color" id="color" value="#1c2f6e"></label>
+        <label>Paper <select id="paper"><option>A4</option><option>Letter</option></select></label>
+        <label><input type="checkbox" id="lined" checked> Lined</label>
+        <button class="secondary" id="pngBtn">Download PNG</button>
+        <button id="pdfBtn">Download PDF</button>
+      </div>
+      <div class="preview" id="preview"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const VERSION_LABEL = (v) => `version ${v + 1}`;
+let disabled = new Set();
+let seed = 7;
+
+async function api(url, opts = {}) {
+  const r = await fetch(url, opts);
+  if (!r.ok) {
+    let msg = `Request failed (${r.status}).`;
+    try { msg = (await r.json()).error || msg; } catch {}
+    throw new Error(msg);
+  }
+  return r;
+}
+const postJSON = (url, body) => api(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+
+function logLine(text, cls) {
+  const li = document.createElement("li");
+  li.textContent = text;
+  li.className = cls;
+  $("log").prepend(li);
+}
+
+async function uploadFiles(files) {
+  for (const f of files) {
+    const fd = new FormData();
+    fd.append("file", f);
+    try {
+      const res = await (await api("/upload", { method: "POST", body: fd })).json();
+      const flagged = res.flagged.length ? ` ${res.flagged.length} to check: ${res.flagged.join(" ")}` : " All characters found.";
+      logLine(`${f.name}: page ${res.page + 1} read.${flagged}`, res.flagged.length ? "bad" : "good");
+    } catch (e) {
+      logLine(`${f.name}: ${e.message}`, "bad");
+    }
+  }
+  loadGlyphs();
+}
+
+const drop = $("drop"), fileInput = $("file");
+drop.onclick = () => fileInput.click();
+drop.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInput.click(); } };
+fileInput.onchange = () => { uploadFiles([...fileInput.files]); fileInput.value = ""; };
+drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("over"); };
+drop.ondragleave = () => drop.classList.remove("over");
+drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove("over"); uploadFiles([...e.dataTransfer.files]); };
+
+async function loadGlyphs() {
+  const [list, settings] = await Promise.all([
+    (await api("/glyphs")).json(),
+    (await api("/settings")).json(),
+  ]);
+  disabled = new Set(settings.disabled);
+  $("family").value = settings.family;
+  const pages = new Set(list.map((g) => g.variant));
+  renderThresholds(pages, settings.threshold);
+  if (!list.length) return;
+  const byChar = new Map();
+  list.forEach((g) => { if (!byChar.has(g.char)) byChar.set(g.char, []); byChar.get(g.char).push(g); });
+  const box = $("glyphs");
+  box.replaceChildren();
+  const bust = Date.now();
+  for (const [ch, gs] of byChar) {
+    const tile = document.createElement("div");
+    tile.className = "g";
+    tile.innerHTML = `<b></b><div class="vs"></div>`;
+    tile.querySelector("b").textContent = ch;
+    for (const g of gs) {
+      const b = document.createElement("button");
+      b.className = (g.flags.length ? "flag " : "") + (disabled.has(g.stem) ? "off" : "");
+      b.setAttribute("aria-pressed", String(!disabled.has(g.stem)));
+      b.title = `${ch}, ${VERSION_LABEL(g.variant)}${g.flags.length ? " (" + g.flags.join(", ") + ")" : ""}. Click to ${disabled.has(g.stem) ? "use" : "leave out"}.`;
+      b.innerHTML = `<img alt="" src="/glyph/${g.stem}.png?${bust}">`;
+      b.onclick = async () => {
+        disabled.has(g.stem) ? disabled.delete(g.stem) : disabled.add(g.stem);
+        b.classList.toggle("off", disabled.has(g.stem));
+        b.setAttribute("aria-pressed", String(!disabled.has(g.stem)));
+        await postJSON("/settings", { disabled: [...disabled] });
+      };
+      tile.querySelector(".vs").append(b);
+    }
+    box.append(tile);
+  }
+}
+
+function renderThresholds(pages, thresholds) {
+  const row = $("thresholds");
+  row.replaceChildren();
+  [...pages].sort().forEach((p) => {
+    const label = document.createElement("label");
+    label.innerHTML = `Page ${p + 1} ink <input type="range" min="-30" max="60" step="5"> <span></span>`;
+    const input = label.querySelector("input"), out = label.querySelector("span");
+    input.value = -(thresholds[String(p)] || 0); // right = thicker ink
+    out.textContent = input.value > 0 ? "thicker" : input.value < 0 ? "thinner" : "";
+    input.onchange = async () => {
+      try {
+        await postJSON(`/page/${p}/threshold`, { offset: -Number(input.value) });
+        loadGlyphs();
+      } catch (e) { logLine(e.message, "bad"); }
+    };
+    row.append(label);
+  });
+}
+
+$("family").onchange = () => postJSON("/settings", { family: $("family").value });
+
+$("buildBtn").onclick = async () => {
+  const btn = $("buildBtn");
+  btn.disabled = true;
+  $("buildStatus").textContent = "Building…";
+  try {
+    await postJSON("/settings", { family: $("family").value });
+    const res = await (await postJSON("/build", {})).json();
+    $("buildStatus").textContent = `Built "${res.family}" with ${res.characters} characters.`;
+    $("dl").hidden = false;
+    $("notes").hidden = false;
+    showFontInTitle();
+    preview();
+  } catch (e) {
+    $("buildStatus").textContent = e.message;
+  } finally {
+    btn.disabled = false;
+  }
+};
+
+async function showFontInTitle() {
+  try {
+    const face = new FontFace("Mine", `url(/font.ttf?${Date.now()})`);
+    document.fonts.add(await face.load());
+    $("title").style.fontFamily = "Mine, cursive";
+  } catch {}
+}
+
+const noteBody = (format) => ({
+  text: $("text").value, size: Number($("size").value), color: $("color").value,
+  paper: $("paper").value, lined: $("lined").checked, format, seed,
+});
+
+let timer;
+async function preview() {
+  clearTimeout(timer);
+  timer = setTimeout(async () => {
+    try {
+      const blob = await (await postJSON("/notes", noteBody("png"))).blob();
+      const img = new Image();
+      img.alt = "Preview of your handwritten note";
+      img.src = URL.createObjectURL(blob);
+      $("preview").replaceChildren(img);
+    } catch (e) {
+      $("preview").textContent = e.message;
+    }
+  }, 500);
+}
+["text", "size", "color", "paper", "lined"].forEach((id) => $(id).addEventListener("input", preview));
+
+async function download(format) {
+  try {
+    const blob = await (await postJSON("/notes", noteBody(format))).blob();
+    const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: `notes.${format}` });
+    a.click();
+  } catch (e) { $("preview").textContent = e.message; }
+}
+$("pngBtn").onclick = () => download("png");
+$("pdfBtn").onclick = () => download("pdf");
+
+// returning visit: show existing work and an already-built font
+loadGlyphs();
+fetch("/font.ttf", { method: "HEAD" }).then((r) => {
+  if (r.ok) { $("dl").hidden = false; $("notes").hidden = false; showFontInTitle(); preview(); }
+});
+</script>
+</body>
+</html>
