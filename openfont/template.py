@@ -41,29 +41,46 @@ def box_rects():
     return out
 
 
-def _marker_origins():
+def marker_origins(page):
+    """Marker id -> top-left corner, for every marker a print of this page may carry.
+
+    Ids page*4+0/1 are the top pair. The bottom pair sits in the empty half of the last row
+    (ids 12+page*2, 13+page*2) because many printers drop the bottom ~18 mm of the sheet.
+    Ids page*4+2/3 are the bottom corners of the first template version, kept so old prints still work.
+    """
     w, h = PAGE_PX
     far_x, far_y = w - MARGIN - MARKER, h - MARGIN - MARKER
-    return [(MARGIN, MARGIN), (far_x, MARGIN), (far_x, far_y), (MARGIN, far_y)]  # TL TR BR BL
+    row_y = GRID_Y + 10 * ROW_H + LABEL_H + (BOX_H - MARKER) // 2
+    return {page * 4: (MARGIN, MARGIN), page * 4 + 1: (far_x, MARGIN),
+            12 + page * 2: (GRID_X + 3 * CELL_W + 70, row_y), 13 + page * 2: (far_x, row_y),
+            page * 4 + 2: (far_x, far_y), page * 4 + 3: (MARGIN, far_y)}
+
+
+def page_of(marker_id):
+    return marker_id // 4 if marker_id < 12 else (marker_id - 12) // 2
+
+
+def _drawn(page):
+    return list(marker_origins(page).items())[:4]
 
 
 def marker_centers(page):
-    return {page * 4 + k: (x + MARKER / 2, y + MARKER / 2) for k, (x, y) in enumerate(_marker_origins())}
+    return {mid: (x + MARKER / 2, y + MARKER / 2) for mid, (x, y) in _drawn(page)}
 
 
 def render_page(page):
     img = Image.new("RGB", PAGE_PX, "white")
     d = ImageDraw.Draw(img)
     aruco = cv2.aruco.getPredefinedDictionary(ARUCO_DICT)
-    for k, (x, y) in enumerate(_marker_origins()):
-        img.paste(Image.fromarray(cv2.aruco.generateImageMarker(aruco, page * 4 + k, MARKER)), (x, y))
+    for mid, (x, y) in _drawn(page):
+        img.paste(Image.fromarray(cv2.aruco.generateImageMarker(aruco, mid, MARKER)), (x, y))
 
     tx = MARGIN + MARKER + 40
     d.text((tx, MARGIN), f"Handwriting template  -  page {page + 1} of {VARIANTS} (version {page + 1})",
            fill="black", font=_font(48))
     d.text((tx, MARGIN + 70),
            "Dark pen. One character per box, inside the box. Sit letters on the baseline tick;\n"
-           "descenders (g j p q y) go below it. Write naturally. Keep all 4 corner squares in the photo.",
+           "descenders (g j p q y) go below it. Write naturally. Keep all 4 black squares in the photo.",
            fill=(90, 90, 90), font=_font(30), spacing=10)
 
     label = _font(30)

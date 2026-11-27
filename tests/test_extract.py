@@ -29,8 +29,8 @@ def test_descender_sits_lower_than_x():
 
 def test_missing_marker_message():
     photo = filled_page(0)
-    photo[-500:, :500] = 255
-    photo[:500, -500:] = 255
+    photo[:500, -500:] = 255     # top-right
+    photo[2900:3300, :] = 255   # both bottom markers (and the last row)
     with pytest.raises(ExtractError, match="corner marker"):
         warp_page(photo)
 
@@ -94,3 +94,25 @@ def test_decompression_bomb_is_clean_error(monkeypatch):
 def test_huge_photo_is_downscaled():
     ok, buf = cv2.imencode(".jpg", np.full((7000, 5000, 3), 255, np.uint8))
     assert max(load_image(buf.tobytes()).shape[:2]) <= 5000
+
+
+def test_bottom_cut_off_by_printer_still_extracts():
+    page = filled_page(1)
+    page[3200:, :] = 255  # printer dropped the bottom of the sheet (below the last row)
+    page[2950:3200, 980:] = 255  # and the moved-up bottom markers: only the top pair is left
+    p, gray = warp_page(page)
+    g = extract_glyphs(gray)
+    assert p == 1 and [c for c, (_, f) in g.items() if f] == []
+
+
+def test_legacy_print_with_old_bottom_marker_ids():
+    import cv2 as _cv2
+    from openfont.template import ARUCO_DICT, MARKER, MARGIN, PAGE_PX
+    page = filled_page(2)
+    page[2900:3300, 900:] = 255  # remove new bottom markers
+    aruco = _cv2.aruco.getPredefinedDictionary(ARUCO_DICT)
+    far_x, far_y = PAGE_PX[0] - MARGIN - MARKER, PAGE_PX[1] - MARGIN - MARKER
+    for mid, (x, y) in ((2 * 4 + 2, (far_x, far_y)), (2 * 4 + 3, (MARGIN, far_y))):  # old BR, BL positions
+        page[y:y + MARKER, x:x + MARKER] = _cv2.cvtColor(_cv2.aruco.generateImageMarker(aruco, mid, MARKER), _cv2.COLOR_GRAY2BGR)
+    p, gray = warp_page(phone_photo(page))
+    assert p == 2 and "empty" not in extract_glyphs(gray)["Q"][1]

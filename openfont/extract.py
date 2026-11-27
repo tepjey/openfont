@@ -5,9 +5,8 @@ import cv2
 import numpy as np
 from PIL import Image, ImageOps
 
-from .template import ARUCO_DICT, MARKER, PAGE_PX, _marker_origins, box_rects
+from .template import ARUCO_DICT, MARKER, PAGE_PX, box_rects, marker_origins, page_of
 
-CORNER_NAMES = ["top-left", "top-right", "bottom-right", "bottom-left"]
 INSET = 14  # px (~1.2 mm): keeps the printed box border out of the crop
 MIN_SPECK, MIN_INK = 12, 12  # small enough to keep the dot of a fine-tip '.' or 'i'
 MIN_C = 8  # adaptive-threshold constant floor: below this, paper grain becomes 'ink'
@@ -32,7 +31,7 @@ def load_image(data: bytes) -> np.ndarray:
 
 
 def _canonical_corners(marker_id):
-    x, y = _marker_origins()[marker_id % 4]
+    x, y = marker_origins(page_of(marker_id))[marker_id]
     return [(x, y), (x + MARKER, y), (x + MARKER, y + MARKER), (x, y + MARKER)]  # ArUco corner order
 
 
@@ -40,21 +39,25 @@ def warp_page(img_bgr: np.ndarray) -> tuple[int, np.ndarray]:
     gray = img_bgr if img_bgr.ndim == 2 else cv2.cvtColor(img_bgr, cv2.COLOR_BGR2GRAY)
     det = cv2.aruco.ArucoDetector(cv2.aruco.getPredefinedDictionary(ARUCO_DICT))
     corners, ids, _ = det.detectMarkers(gray)
-    found = {} if ids is None else {int(i): c.reshape(4, 2) for i, c in zip(ids.flatten(), corners) if i < 12}
+    found = {} if ids is None else {int(i): c.reshape(4, 2) for i, c in zip(ids.flatten(), corners) if i < 18}
     if not found:
         raise ExtractError("Couldn't find any corner markers. Photograph the whole page "
-                           "with all 4 black corner squares visible.")
+                           "with all 4 black squares visible.")
     by_page = {}
     for mid in found:
-        by_page.setdefault(mid // 4, []).append(mid)
+        by_page.setdefault(page_of(mid), []).append(mid)
     page, ids_on_page = max(by_page.items(), key=lambda kv: len(kv[1]))
-    if len(ids_on_page) < 3:
-        missing = [CORNER_NAMES[k] for k in range(4) if page * 4 + k not in ids_on_page]
-        raise ExtractError(f"Couldn't find corner marker(s): {', '.join(missing)}. "
-                           "Make sure all 4 corners are in the photo, flat and in focus.")
+    if len(ids_on_page) < 2:
+        raise ExtractError("Couldn't find enough corner markers: at least 2 of the black squares must be "
+                           "in the photo, flat and in focus.")
     src = np.concatenate([found[m] for m in ids_on_page]).astype(np.float32)
     dst = np.float32([p for m in ids_on_page for p in _canonical_corners(m)])
-    H, _ = cv2.findHomography(src, dst, cv2.RANSAC, 5.0)
+    if len(ids_on_page) >= 3:
+        H, _ = cv2.findHomography(src, dst, cv2.RANSAC, 5.0)
+    else:
+        # 2 markers can't pin down perspective: shift/rotate/scale only. Exact for flat scans.
+        A, _ = cv2.estimateAffinePartial2D(src, dst)
+        H = None if A is None else np.vstack([A, [0, 0, 1]])
     if H is None:
         raise ExtractError("Couldn't line up the page. Try a flatter, sharper photo.")
     return page, cv2.warpPerspective(gray, H, PAGE_PX, flags=cv2.INTER_LINEAR, borderValue=255)

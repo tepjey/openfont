@@ -25,9 +25,16 @@ def test_markers_detectable_on_rendered_page():
     img = np.array(render_page(1).convert("L"))
     det = cv2.aruco.ArucoDetector(cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_50))
     _, ids, _ = det.detectMarkers(img)
-    assert sorted(ids.flatten().tolist()) == [4, 5, 6, 7]
+    assert sorted(ids.flatten().tolist()) == [4, 5, 14, 15]  # TL, TR + bottom pair moved up
 
 
 def test_pdf_has_three_pages(tmp_path):
     make_template_pdf(str(tmp_path / "t.pdf"))
     assert len(re.findall(rb"/Type\s*/Page[^s]", (tmp_path / "t.pdf").read_bytes())) == 3
+
+
+def test_markers_clear_of_printer_bottom_margin():
+    # many printers drop the bottom ~18 mm; keep every drawn marker above 30 mm from the bottom edge
+    from openfont.template import MARKER, MM
+    for cx, cy in marker_centers(0).values():
+        assert cy + MARKER / 2 < PAGE_PX[1] - 30 * MM
