@@ -145,3 +145,12 @@ def test_concurrent_settings_writes_never_corrupt(tmp_path):
     [t.start() for t in ts]
     [t.join() for t in ts]
     assert errors == []
+
+
+def test_notes_on_notebook_paper(client):
+    upload(client, 0)
+    client.post("/build")
+    r = client.post("/notes", json={"text": "hi", "paper": "Notebook", "format": "png"})
+    assert r.mimetype == "image/png"
+    from PIL import Image
+    assert Image.open(io.BytesIO(r.data)).size == (1701, 2336)

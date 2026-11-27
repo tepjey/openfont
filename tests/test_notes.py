@@ -66,3 +66,27 @@ def test_notes_see_rebuilt_font(sample_glyphs, tmp_path):
     assert "Q" not in _versions(path)
     build_font(sample_glyphs, "F", path)
     assert "Q" in _versions(path)
+
+
+def test_detect_rules_on_notebook_scan():
+    from openfont.notes import NOTEBOOK, detect_rules
+    from PIL import Image
+    ys, margin_x, slope = detect_rules(np.array(Image.open(NOTEBOOK).convert("L")))
+    gaps = np.diff(ys)
+    assert len(ys) >= 30 and abs(np.median(gaps) - 59) < 4 and gaps.min() > 40  # duplicates merged
+    assert abs(margin_x - 1448) < 10
+    assert abs(slope) < 0.01
+
+
+def test_notebook_notes_sit_on_rules_left_of_margin(built_font):
+    from openfont.notes import NOTEBOOK, detect_rules
+    from PIL import Image
+    paper = np.array(Image.open(NOTEBOOK).convert("L")).astype(int)
+    ys, margin_x, _ = detect_rules(paper.astype(np.uint8))
+    page = render_notes(built_font, "xxxx xxxx " * 30, size=40, paper="Notebook", color="#000000", seed=1)[0]
+    assert page.size == (paper.shape[1], paper.shape[0])
+    ink = (paper - np.array(page.convert("L")).astype(int)) > 80
+    rows = np.nonzero(ink.any(axis=1))[0]
+    first_bottom = rows[rows < rows.min() + 40].max()
+    assert min(abs(first_bottom - y) for y in ys) < 10
+    assert np.nonzero(ink.any(axis=0))[0].max() < margin_x

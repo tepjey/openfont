@@ -17,7 +17,7 @@ This opens http://127.0.0.1:5000. Requires Python 3.12 with `opencv-python` (4.7
 3. **Photograph or scan each page and upload it.** All 4 black corner squares must be visible.
 4. **Check your letters.** Click any bad version to leave it out. Use the ink slider if strokes look too thin or blotchy.
 5. **Build the font** and download the `.ttf`.
-6. **Write notes** and download them as PNG or PDF.
+6. **Write notes** and download them as PNG or PDF. Paper: plain A4/Letter (optionally lined) or **Notebook**, a scanned ruled sheet; text follows its lines and stays left of its margin column.
 
 ## Installing the font
 

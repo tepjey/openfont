@@ -12,7 +12,7 @@ from PIL import ImageColor
 
 from openfont.extract import ExtractError, extract_glyphs, load_image, warp_page
 from openfont.fontbuild import build_font
-from openfont.notes import PAPER, render_notes, save_pdf
+from openfont.notes import PAPER_CHOICES, render_notes, save_pdf
 from openfont.store import Store
 from openfont.template import make_template_pdf
 
@@ -137,7 +137,7 @@ def create_app(data_dir: Path) -> Flask:
         except (TypeError, ValueError):
             return err("Invalid ink colour or size.")
         pages = render_notes(str(store.font_path), str(b.get("text", ""))[:20000], size=size, color=color,
-                             paper=b.get("paper") if b.get("paper") in PAPER else "A4",
+                             paper=b.get("paper") if b.get("paper") in PAPER_CHOICES else "A4",
                              lined=bool(b.get("lined", True)), seed=b.get("seed"))
         buf = io.BytesIO()
         if b.get("format") == "pdf":
