@@ -155,7 +155,7 @@ See you soon.</textarea>
         <label id="sheetLabel" hidden>Start on <select id="sheet"><option value="left">Left page</option><option value="right">Right page</option></select></label>
         <label id="linedLabel"><input type="checkbox" id="lined" checked> Lined</label>
         <label>Lift text <input type="range" id="lift" min="-10" max="30" step="1" value="0"> <span id="liftOut">0 px</span></label>
-        <label>Mistakes <input type="range" id="mistakes" min="0" max="30" step="1" value="0"> <span id="mistakesOut">Off</span></label>
+        <label>Mistakes <input type="range" id="mistakes" min="0" max="0.9" step="0.1" value="0"> <span id="mistakesOut">Off</span></label>
         <button class="secondary" id="pngBtn">Download PNG</button>
         <button id="pdfBtn">Download PDF</button>
       </div>
@@ -325,7 +325,7 @@ function syncPaperControls() {
   $("linedLabel").hidden = notebook; // the notebook sheet already has its own lines
   $("liftOut").textContent = `${$("lift").value} px`;
   const m = Number($("mistakes").value);
-  $("mistakesOut").textContent = m ? `${m}% of words` : "Off";
+  $("mistakesOut").textContent = m ? `${m.toFixed(1)}% of words` : "Off";
 }
 ["paper", "lift", "mistakes"].forEach((id) => $(id).addEventListener("input", syncPaperControls));
 
