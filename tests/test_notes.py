@@ -148,3 +148,30 @@ def test_lift_raises_text_off_the_line(built_font):
         ink = (np.array(base.convert("L")).astype(int) - np.array(img.convert("L")).astype(int)) > 80
         return np.nonzero(ink.any(axis=1))[0].max()
     assert bottom(0) - bottom(12) == pytest.approx(12, abs=2)
+
+
+def test_misspell_changes_word_plausibly():
+    import random
+    from openfont.notes import _misspell
+    rng = random.Random(0)
+    for word in ["hello", "notebook", "cat", "apple"]:
+        for _ in range(20):
+            w = _misspell(list(word), rng)
+            assert w != list(word) and abs(len(w) - len(word)) <= 1 and set(w) <= set(word)
+
+
+def test_mistakes_off_by_default(built_font):
+    a = render_notes(built_font, "hello there world", seed=4)[0]
+    b = render_notes(built_font, "hello there world", seed=4, mistakes=0)[0]
+    assert np.array_equal(np.array(a), np.array(b))
+
+
+def test_mistakes_add_crossed_out_words(built_font):
+    def ink(m):
+        img = render_notes(built_font, "hello there lovely world", size=60, seed=4, lined=False, mistakes=m)[0]
+        return np.array(img.convert("L")) < 128
+    clean, messy = ink(0), ink(1.0)
+    assert messy.sum() > clean.sum() * 1.5  # extra words plus strike marks
+    # a strike-through: some row has a long unbroken ink run
+    runs = [max((len(s) for s in "".join("1" if v else "0" for v in row).split("0")), default=0) for row in messy]
+    assert max(runs) > 60

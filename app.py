@@ -135,12 +135,14 @@ def create_app(data_dir: Path) -> Flask:
             ImageColor.getrgb(color)
             size = max(16, min(160, int(b.get("size", 48))))
             lift = max(-20, min(40, int(b.get("lift", 0))))
+            mistakes = max(0.0, min(0.3, float(b.get("mistakes", 0))))
         except (TypeError, ValueError):
-            return err("Invalid ink colour, size or lift.")
+            return err("Invalid ink colour, size, lift or mistakes value.")
         pages = render_notes(str(store.font_path), str(b.get("text", ""))[:20000], size=size, color=color,
                              paper=b.get("paper") if b.get("paper") in PAPER_CHOICES else "A4",
                              lined=bool(b.get("lined", True)), seed=b.get("seed"),
-                             start_sheet=1 if b.get("sheet") == "right" else 0, lift=lift)
+                             start_sheet=1 if b.get("sheet") == "right" else 0, lift=lift,
+                             mistakes=mistakes)
         buf = io.BytesIO()
         if b.get("format") == "pdf":
             save_pdf(pages, buf)

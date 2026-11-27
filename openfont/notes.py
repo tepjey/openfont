@@ -99,6 +99,22 @@ def _layout_choices(font_path, text, seed=None):
     return [_pick(versions, ch, last, rng) for ch in text if ch in versions]
 
 
+def _misspell(word, rng):
+    """A slip a hand writer makes: swap two neighbours, drop a letter, or double one."""
+    for _ in range(10):
+        w, i = list(word), rng.randrange(len(word))
+        op = rng.choice(("swap", "drop", "double"))
+        if op == "swap" and i < len(w) - 1:
+            w[i], w[i + 1] = w[i + 1], w[i]
+        elif op == "drop":
+            del w[i]
+        else:
+            w.insert(i, w[i])
+        if w != list(word):
+            return w
+    return list(word) + [word[-1]]
+
+
 def _paragraphs(text, versions):
     text = text.replace("\r\n", "\n").replace("\t", "    ")
     for para in text.split("\n"):
@@ -106,10 +122,12 @@ def _paragraphs(text, versions):
 
 
 def render_notes(font_path, text, *, size=48, color="#1a2a6c", paper="A4", lined=True, seed=None,
-                 start_sheet=0, lift=0):
+                 start_sheet=0, lift=0, mistakes=0.0):
     """start_sheet: which Notebook sheet page 1 uses (0 left, 1 right); later pages alternate.
-    lift: pixels the text sits above the line (negative lowers it)."""
+    lift: pixels the text sits above the line (negative lowers it).
+    mistakes: chance per word (3+ letters) of first writing it misspelled and crossing it out."""
     rng, last, versions = random.Random(seed), {}, _versions(font_path)
+    mrng = random.Random(None if seed is None else f"mistakes-{seed}")  # own stream: mistakes=0 leaves output unchanged
     ink = ImageColor.getrgb(color)
     fonts = {}
 
@@ -141,6 +159,10 @@ def render_notes(font_path, text, *, size=48, color="#1a2a6c", paper="A4", lined
             line = new_page()
         x = left  # after a possible sheet change: each sheet has its own margin
 
+    def baseline_at(px_x):
+        # follow a tilted scan's rules, plus this line's own drift
+        return baselines[line] - lift + (px_x - slope_x0) * paper_slope + (px_x - left) * slope
+
     def draw(cp):
         nonlocal x
         px = max(6, round(size * rng.uniform(0.97, 1.03)))
@@ -149,21 +171,49 @@ def render_notes(font_path, text, *, size=48, color="#1a2a6c", paper="A4", lined
         tile = Image.new("L", (px * 3, px * 3), 0)
         ImageDraw.Draw(tile).text((px, px * 2), ch, font=f, fill=255, anchor="ls")
         tile = tile.rotate(rng.uniform(-2, 2), resample=Image.BICUBIC, center=(px, px * 2))
-        baseline = baselines[line] - lift + (x - slope_x0) * paper_slope  # follow a tilted scan's rules
-        dy = (x - left) * slope + rng.uniform(-0.02, 0.02) * size
-        pages[-1].paste(Image.new("RGB", tile.size, ink), (round(x - px), round(baseline - px * 2 + dy)), tile)
+        y = baseline_at(x) + rng.uniform(-0.02, 0.02) * size
+        pages[-1].paste(Image.new("RGB", tile.size, ink), (round(x - px), round(y - px * 2)), tile)
         x += f.getlength(ch) + rng.uniform(-0.03, 0.03) * size
+
+    def write(word):
+        cps = [_pick(versions, ch, last, rng) for ch in word]
+        width = sum(font(size).getlength(chr(c)) for c in cps)
+        if x > left and x + width > right:
+            newline()
+        for cp in cps:
+            if x + font(size).getlength(chr(cp)) > right:  # word longer than a line: hard break
+                newline()
+            draw(cp)
+        return width
+
+    def cross_out(x0, x1):
+        d = ImageDraw.Draw(pages[-1])
+        pen = max(2, round(size * 0.07))
+        x0, x1 = x0 - size * 0.06, x1 + size * 0.06
+        if mrng.random() < 0.25:  # heavy scribble
+            pts, k, xx = [], 0, x0
+            while xx <= x1:
+                pts.append((xx, baseline_at(xx) - (0.05 if k % 2 else 0.5) * size + mrng.uniform(-.04, .04) * size))
+                xx, k = xx + size * mrng.uniform(0.08, 0.14), k + 1
+        else:  # single wobbly strike through the middle of the x-height
+            pts = [(xx, baseline_at(xx) - 0.25 * size + mrng.uniform(-.04, .04) * size)
+                   for xx in np.linspace(x0, x1, 5)]
+        d.line(pts, fill=ink, width=pen, joint="curve")
 
     for words in _paragraphs(text, versions):
         for wi, word in enumerate(words):
-            cps = [_pick(versions, ch, last, rng) for ch in word]
-            width = sum(font(size).getlength(chr(c)) for c in cps)
-            if x > left and x + width > right:
-                newline()
-            for cp in cps:
-                if x + font(size).getlength(chr(cp)) > right:  # word longer than a line: hard break
-                    newline()
-                draw(cp)
+            if mistakes and len(word) >= 3 and mrng.random() < mistakes:
+                wrong = _misspell(word, mrng)
+                width = sum(font(size).getlength(ch) for ch in wrong)
+                if width < right - left:  # only cross out a word that stays on one line
+                    if x > left and x + width > right:
+                        newline()
+                    line0, start = line, x
+                    write(wrong)
+                    if line == line0:
+                        cross_out(start, x)
+                    x += space
+            write(word)
             if wi < len(words) - 1:
                 x += space
         newline()

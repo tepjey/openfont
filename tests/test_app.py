@@ -162,3 +162,10 @@ def test_notes_sheet_and_lift_params(client):
     r = client.post("/notes", json={"text": "hi", "paper": "Notebook", "sheet": "right", "lift": 10, "format": "png"})
     assert r.status_code == 200
     assert client.post("/notes", json={"text": "hi", "lift": "high"}).status_code == 400
+
+
+def test_notes_mistakes_param(client):
+    upload(client, 0)
+    client.post("/build")
+    assert client.post("/notes", json={"text": "hello world", "mistakes": 0.2}).status_code == 200
+    assert client.post("/notes", json={"text": "hi", "mistakes": "lots"}).status_code == 400
