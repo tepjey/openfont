@@ -1,6 +1,6 @@
 {
   "version": "0.0.1",
   "configurations": [
-    {"name": "openfont", "runtimeExecutable": "python", "runtimeArgs": ["-c", "from app import create_app, HERE; create_app(HERE / \"data\").run(host=\"127.0.0.1\", port=5000)"], "port": 5000}
+    {"name": "openfont", "runtimeExecutable": "python", "runtimeArgs": ["-c", "from app import create_app, HERE; create_app(HERE / \"data\").run(host=\"127.0.0.1\", port=5002)"], "port": 5002}
   ]
 }

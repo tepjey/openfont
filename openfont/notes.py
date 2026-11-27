@@ -105,7 +105,10 @@ def _paragraphs(text, versions):
         yield [[ch for ch in word if ch in versions] for word in para.split(" ")]
 
 
-def render_notes(font_path, text, *, size=48, color="#1a2a6c", paper="A4", lined=True, seed=None):
+def render_notes(font_path, text, *, size=48, color="#1a2a6c", paper="A4", lined=True, seed=None,
+                 start_sheet=0, lift=0):
+    """start_sheet: which Notebook sheet page 1 uses (0 left, 1 right); later pages alternate.
+    lift: pixels the text sits above the line (negative lowers it)."""
     rng, last, versions = random.Random(seed), {}, _versions(font_path)
     ink = ImageColor.getrgb(color)
     fonts = {}
@@ -122,7 +125,7 @@ def render_notes(font_path, text, *, size=48, color="#1a2a6c", paper="A4", lined
 
     def new_page():
         nonlocal bg, baselines, left, right, paper_slope, slope_x0
-        bg, baselines, left, right, paper_slope, slope_x0 = sheets[len(pages) % len(sheets)]
+        bg, baselines, left, right, paper_slope, slope_x0 = sheets[(start_sheet + len(pages)) % len(sheets)]
         pages.append(bg.copy())
         return 0
 
@@ -146,7 +149,7 @@ def render_notes(font_path, text, *, size=48, color="#1a2a6c", paper="A4", lined
         tile = Image.new("L", (px * 3, px * 3), 0)
         ImageDraw.Draw(tile).text((px, px * 2), ch, font=f, fill=255, anchor="ls")
         tile = tile.rotate(rng.uniform(-2, 2), resample=Image.BICUBIC, center=(px, px * 2))
-        baseline = baselines[line] + (x - slope_x0) * paper_slope  # follow a tilted scan's rules
+        baseline = baselines[line] - lift + (x - slope_x0) * paper_slope  # follow a tilted scan's rules
         dy = (x - left) * slope + rng.uniform(-0.02, 0.02) * size
         pages[-1].paste(Image.new("RGB", tile.size, ink), (round(x - px), round(baseline - px * 2 + dy)), tile)
         x += f.getlength(ch) + rng.uniform(-0.03, 0.03) * size

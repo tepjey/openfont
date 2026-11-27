@@ -154,3 +154,11 @@ def test_notes_on_notebook_paper(client):
     assert r.mimetype == "image/png"
     from PIL import Image
     assert Image.open(io.BytesIO(r.data)).size == (1702, 2336)
+
+
+def test_notes_sheet_and_lift_params(client):
+    upload(client, 0)
+    client.post("/build")
+    r = client.post("/notes", json={"text": "hi", "paper": "Notebook", "sheet": "right", "lift": 10, "format": "png"})
+    assert r.status_code == 200
+    assert client.post("/notes", json={"text": "hi", "lift": "high"}).status_code == 400

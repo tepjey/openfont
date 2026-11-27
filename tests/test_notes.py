@@ -1,3 +1,4 @@
+import pytest
 import cv2
 import numpy as np
 
@@ -126,3 +127,24 @@ def test_notebook_uses_every_rule_even_at_large_size(built_font):
     ys, _, _ = detect_rules(np.array(Image.open(NOTEBOOK[0]).convert("L")))
     baselines = _layout("Notebook", True, 72)[0][1]
     assert baselines == [y - 3 for y in ys[2:]]
+
+
+def _sheet_of(page):
+    from openfont.notes import NOTEBOOK
+    from PIL import Image
+    g = np.array(page.convert("L")).astype(int)
+    return int(np.argmin([np.mean(np.abs(g - np.array(Image.open(p).convert("L")).astype(int))) for p in NOTEBOOK]))
+
+
+def test_start_on_right_sheet_then_alternate(built_font):
+    pages = render_notes(built_font, "word " * 1500, size=40, paper="Notebook", seed=0, start_sheet=1)
+    assert [_sheet_of(p) for p in pages[:3]] == [1, 0, 1]
+
+
+def test_lift_raises_text_off_the_line(built_font):
+    def bottom(lift):
+        img = render_notes(built_font, "xxxx", size=40, paper="Notebook", color="#000000", seed=1, lift=lift)[0]
+        base = render_notes(built_font, "", size=40, paper="Notebook", seed=1)[0]
+        ink = (np.array(base.convert("L")).astype(int) - np.array(img.convert("L")).astype(int)) > 80
+        return np.nonzero(ink.any(axis=1))[0].max()
+    assert bottom(0) - bottom(12) == pytest.approx(12, abs=2)
