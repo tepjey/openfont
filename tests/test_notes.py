@@ -118,3 +118,11 @@ def test_second_sheet_lines_start_at_its_own_margin(built_font):
     rows = np.nonzero(ink.any(axis=1))[0]
     first_line = ink[rows.min():rows.min() + 40]
     assert abs(np.nonzero(first_line.any(axis=0))[0].min() - left) < 25
+
+
+def test_notebook_uses_every_rule_even_at_large_size(built_font):
+    from openfont.notes import NOTEBOOK, _layout, detect_rules
+    from PIL import Image
+    ys, _, _ = detect_rules(np.array(Image.open(NOTEBOOK[0]).convert("L")))
+    baselines = _layout("Notebook", True, 72)[0][1]
+    assert baselines == [y - 3 for y in ys[2:]]

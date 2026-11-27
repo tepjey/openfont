@@ -73,9 +73,8 @@ def _layout(paper, lined, size):
         sheets = []
         for path in NOTEBOOK:
             img, ys, (left, right), slope = _scan(str(path))
-            k = max(1, round(1.6 * size / float(np.median(np.diff(ys[2:])))))  # big text skips rules
             # ys[0], ys[1] bound the header band; writing starts on the first ruled row
-            sheets.append((img, [y - 3 for y in ys[2::k]], left, right, slope, img.width * .425))
+            sheets.append((img, [y - 3 for y in ys[2:]], left, right, slope, img.width * .425))  # every rule, whatever the size
         return sheets
     W, H = PAPER.get(paper, PAPER["A4"])
     line_h = round(size * 1.6)
