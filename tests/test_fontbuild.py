@@ -1,0 +1,79 @@
+from fontTools.ttLib import TTFont
+from PIL import ImageFont
+
+from openfont.charset import CHARS
+from openfont.fontbuild import PUA_BASE, build_font
+
+
+def test_font_has_all_glyphs_and_loads(tmp_path, sample_glyphs):
+    out = tmp_path / "Me.ttf"
+    build_font(sample_glyphs, "Me Hand", str(out))
+    f = TTFont(out)
+    order = set(f.getGlyphOrder())
+    assert {"a", "a.alt1", "a.alt2", "period.alt2", "space", ".notdef"} <= order
+    assert f["cmap"].getBestCmap()[ord("a")] == "a"
+    assert f["name"].getDebugName(1) == "Me Hand"
+    assert "calt" in [fr.FeatureTag for fr in f["GSUB"].table.FeatureList.FeatureRecord]
+    ImageFont.truetype(str(out), 40)
+
+
+def test_glyph_metrics_sane(built_font):
+    f = TTFont(built_font)
+    adv, lsb = f["hmtx"]["a"]
+    assert lsb == 40 and 150 < adv < 1000
+    assert f["hmtx"]["space"][0] == 300
+    g = f["glyf"]["g"]
+    g.recalcBounds(f["glyf"])
+    assert g.yMin < -50  # descender below baseline
+    x = f["glyf"]["x"]
+    x.recalcBounds(f["glyf"])
+    assert abs(x.yMin) < 40  # sits on baseline
+
+
+def test_alternates_differ(built_font):
+    f = TTFont(built_font)
+    assert f["glyf"]["a"].coordinates != f["glyf"]["a.alt1"].coordinates
+
+
+def test_missing_variant_copies_and_missing_char_omitted(tmp_path, sample_glyphs):
+    partial = {k: v for k, v in sample_glyphs.items() if k[1] == 0 and k[0] != "Q"}
+    build_font(partial, "P", str(tmp_path / "p.ttf"))
+    f = TTFont(tmp_path / "p.ttf")
+    assert "a.alt2" in f.getGlyphOrder() and ord("Q") not in f["cmap"].getBestCmap()
+    assert "Q" not in f.getGlyphOrder()
+
+
+def test_pua_maps_alternates(built_font):
+    cmap = TTFont(built_font)["cmap"].getBestCmap()
+    i = CHARS.index("a")
+    assert cmap[PUA_BASE + i * 2] == "a.alt1" and cmap[PUA_BASE + i * 2 + 1] == "a.alt2"
+
+
+def test_calt_cycles_three_versions(built_font):
+    """Simulate the single chaining lookup left to right: e e e e -> V0 V1 V2 V0."""
+    gsub = TTFont(built_font)["GSUB"].table
+    rules = _chain_rules(gsub)
+    run = ["e"] * 4
+    for i in range(len(run)):
+        if i == 0:
+            continue
+        for back, inp, sub in rules:
+            if run[i - 1] in back and run[i] in inp:
+                run[i] = sub[run[i]]
+                break
+    assert run == ["e", "e.alt1", "e.alt2", "e"]
+
+
+def _chain_rules(gsub):
+    """Extract (backtrack set, input set, substitution map) from the calt chaining lookup (format 3 or 2)."""
+    feature = next(fr.Feature for fr in gsub.FeatureList.FeatureRecord if fr.FeatureTag == "calt")
+    rules = []
+    for li in feature.LookupListIndex:
+        for st in gsub.LookupList.Lookup[li].SubTable:
+            st = getattr(st, "ExtSubTable", st)
+            assert st.Format == 3
+            back = set(st.BacktrackCoverage[0].glyphs)
+            inp = set(st.InputCoverage[0].glyphs)
+            single = gsub.LookupList.Lookup[st.SubstLookupRecord[0].LookupListIndex].SubTable[0].mapping
+            rules.append((back, inp, single))
+    return rules

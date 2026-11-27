@@ -1,0 +1,81 @@
+"""Ink masks -> installable TTF with 3 versions per character that cycle via OpenType `calt`."""
+import re
+
+from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
+from fontTools.fontBuilder import FontBuilder
+from fontTools.pens.ttGlyphPen import TTGlyphPen
+
+from .charset import CHARS, VARIANTS, glyph_name
+from .trace import UPM, trace
+
+PUA_BASE = 0xE000  # alternate k of CHARS[i] -> PUA_BASE + i*2 + (k-1); lets Pillow address alternates
+LSB, RSB, SPACE_ADV = 40, 40, 300
+ASCENT, DESCENT = 700, -300
+
+
+def _draw(contours):
+    pen = TTGlyphPen(None)
+    for pts in contours:
+        # all off-curve points + None = smooth closed quadratic B-spline through the polygon's midpoints
+        pen.qCurveTo(*pts, None)
+        pen.closePath()
+    return pen.glyph()
+
+
+def _shift(contours):
+    xmin = min(x for c in contours for x, _ in c)
+    xmax = max(x for c in contours for x, _ in c)
+    dx = LSB - xmin
+    return [[(round(x + dx), round(y)) for x, y in c] for c in contours], round(xmax - xmin) + LSB + RSB
+
+
+def build_font(glyphs: dict, family: str, out_path: str) -> None:
+    """glyphs maps (char, variant) -> ink mask; missing keys allowed."""
+    family = (family or "").strip() or "My Handwriting"
+    traced = {}
+    for ch in CHARS:
+        versions = [trace(glyphs[(ch, v)]) if (ch, v) in glyphs else [] for v in range(VARIANTS)]
+        available = [c for c in versions if c]
+        if available:  # missing versions copy the first available one
+            traced[ch] = [c or available[0] for c in versions]
+    if not traced:
+        raise ValueError("No characters to build. Upload at least one filled page.")
+
+    order, cmap, glyf, hmtx = [".notdef", "space"], {32: "space"}, {}, {}
+    nd = TTGlyphPen(None)
+    for rect in ([(50, 0), (50, 700), (450, 700), (450, 0)], [(100, 50), (400, 50), (400, 650), (100, 650)]):
+        nd.moveTo(rect[0]); [nd.lineTo(p) for p in rect[1:]]; nd.closePath()  # outer box CW, inner CCW
+    glyf[".notdef"], hmtx[".notdef"] = nd.glyph(), (500, 50)
+    glyf["space"], hmtx["space"] = TTGlyphPen(None).glyph(), (SPACE_ADV, 0)
+
+    classes = [[] for _ in range(VARIANTS)]
+    for ch, versions in traced.items():
+        i = CHARS.index(ch)
+        for v, contours in enumerate(versions):
+            name = glyph_name(ch, v)
+            pts, adv = _shift(contours)
+            order.append(name)
+            glyf[name], hmtx[name] = _draw(pts), (adv, LSB)
+            classes[v].append(name)
+            cmap[ord(ch) if v == 0 else PUA_BASE + i * 2 + v - 1] = name
+
+    fb = FontBuilder(UPM, isTTF=True)
+    fb.setupGlyphOrder(order)
+    fb.setupCharacterMap(cmap)
+    fb.setupGlyf(glyf)
+    fb.setupHorizontalMetrics(hmtx)
+    fb.setupHorizontalHeader(ascent=ASCENT + 200, descent=DESCENT)
+    ps = re.sub(r"[^A-Za-z0-9]", "", family) or "MyHandwriting"
+    fb.setupNameTable({"familyName": family, "styleName": "Regular", "fullName": f"{family} Regular",
+                       "psName": f"{ps}-Regular", "uniqueFontIdentifier": f"OpenFont:{ps}-Regular",
+                       "version": "Version 1.000"})
+    fb.setupOS2(sTypoAscender=ASCENT, sTypoDescender=DESCENT, sTypoLineGap=200,
+                usWinAscent=ASCENT + 200, usWinDescent=-DESCENT, sxHeight=280, sCapHeight=600, fsType=0)
+    fb.setupPost()
+
+    fea = "".join(f"@V{v} = [{' '.join(names)}];\n" for v, names in enumerate(classes))
+    # one chaining lookup applied left to right; its backtrack sees already-substituted glyphs,
+    # so a run cycles V0 -> V1 -> V2 -> V0 ...; anything outside the classes (space) resets it
+    fea += "feature calt {\n  sub @V0 @V0' by @V1;\n  sub @V1 @V0' by @V2;\n} calt;\n"
+    addOpenTypeFeaturesFromString(fb.font, fea)
+    fb.save(out_path)
