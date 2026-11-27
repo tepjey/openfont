@@ -4,6 +4,7 @@ import re
 import threading
 import webbrowser
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from flask import Flask, jsonify, request, send_file
 from PIL import ImageColor
@@ -16,6 +17,7 @@ from openfont.template import make_template_pdf
 
 HERE = Path(__file__).parent
 STEM = re.compile(r"^[0-9A-F]{4}_v[0-2]$")
+LOCAL_HOSTS = {"127.0.0.1", "localhost"}
 
 
 def create_app(data_dir: Path) -> Flask:
@@ -25,6 +27,15 @@ def create_app(data_dir: Path) -> Flask:
 
     def err(msg, code=400):
         return jsonify(error=msg), code
+
+    @app.before_request
+    def local_only():
+        # blocks DNS rebinding (foreign Host) and cross-site requests from pages in the user's browser
+        if urlsplit(f"//{request.host}").hostname not in LOCAL_HOSTS:
+            return err("Forbidden", 403)
+        origin = request.headers.get("Origin")
+        if origin and urlsplit(origin).hostname not in LOCAL_HOSTS:
+            return err("Forbidden", 403)
 
     def extract_into_store(page, gray):
         glyphs = extract_glyphs(gray, int(store.settings["threshold"].get(str(page), 0)))

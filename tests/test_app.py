@@ -84,3 +84,18 @@ def test_notes_bad_color_is_400(client):
     upload(client, 0)
     client.post("/build")
     assert client.post("/notes", json={"text": "hi", "color": "nope"}).status_code == 400
+
+
+def test_foreign_host_rejected(client):
+    # DNS rebinding: attacker domain resolving to 127.0.0.1 still sends its own Host header
+    assert client.get("/glyphs", headers={"Host": "evil.example:5000"}).status_code == 403
+
+
+def test_cross_origin_post_rejected(client):
+    r = client.post("/settings", json={"family": "x"}, headers={"Origin": "https://evil.example"})
+    assert r.status_code == 403
+
+
+def test_same_origin_post_allowed(client):
+    r = client.post("/settings", json={"family": "x"}, headers={"Origin": "http://127.0.0.1:5000"})
+    assert r.status_code == 200
