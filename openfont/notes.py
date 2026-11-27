@@ -99,6 +99,28 @@ def _layout_choices(font_path, text, seed=None):
     return [_pick(versions, ch, last, rng) for ch in text if ch in versions]
 
 
+def _pen_width(font_path, size):
+    """The writer's pen width at this size: average of the typical side-to-side and top-to-bottom ink runs
+    across ordinary letters (one letter alone can be thinner than the pen looks)."""
+    img = Image.new("L", (size * 14, size * 2), 0)
+    try:
+        ImageDraw.Draw(img).text((10, size * 3 // 2), "nmhouetaslwv", font=ImageFont.truetype(font_path, size),
+                                 fill=255, anchor="ls")
+    except OSError:
+        return max(2, round(size * 0.07))
+    m = np.array(img) > 127
+
+    def median_run(a):
+        d = np.diff(np.pad(a, ((0, 0), (1, 1))).astype(np.int8), axis=1)
+        lengths = np.nonzero(d == -1)[1] - np.nonzero(d == 1)[1]  # run ends minus run starts, row by row
+        return float(np.median(lengths)) if len(lengths) else None
+
+    h, v = median_run(m), median_run(m.T)
+    if h is None:
+        return max(2, round(size * 0.07))
+    return max(2, int(round((h + v) / 2)))
+
+
 def _misspell(word, rng):
     """A slip a hand writer makes: swap two neighbours, drop a letter, or double one."""
     for _ in range(10):
@@ -137,6 +159,7 @@ def render_notes(font_path, text, *, size=48, color="#1a2a6c", paper="A4", lined
         return fonts[px]
 
     space = font(size).getlength(" ")
+    pen_px = _pen_width(font_path, size)  # cross-outs drawn with the same pen as the letters
     sheets = _layout(paper, lined, size)
     pages = []
     bg = baselines = left = right = paper_slope = slope_x0 = None
@@ -188,7 +211,7 @@ def render_notes(font_path, text, *, size=48, color="#1a2a6c", paper="A4", lined
 
     def cross_out(x0, x1):
         d = ImageDraw.Draw(pages[-1])
-        pen = max(2, round(size * 0.07))
+        pen = pen_px
         x0, x1 = x0 - size * 0.06, x1 + size * 0.06
         # single wobbly strike through the middle of the x-height
         pts = [(xx, baseline_at(xx) - 0.25 * size + mrng.uniform(-.04, .04) * size)

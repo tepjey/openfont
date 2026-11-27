@@ -183,3 +183,17 @@ def test_cross_out_is_always_a_single_line(built_font):
         m = np.array(img.convert("L")) < 128
         runs = [max((len(s) for s in "".join("1" if v else "0" for v in row).split("0")), default=0) for row in m]
         assert max(runs) > 60, f"seed {seed}: no strike line"
+
+
+def test_pen_width_matches_typical_stroke(built_font):
+    from PIL import Image, ImageDraw, ImageFont
+    from openfont.notes import _pen_width
+    size = 80
+    img = Image.new("L", (size * 14, size * 2), 0)
+    ImageDraw.Draw(img).text((10, size * 3 // 2), "nmhouetaslwv", font=ImageFont.truetype(built_font, size), fill=255, anchor="ls")
+    m = np.array(img) > 127
+    h = [len(r) for row in m for r in "".join("1" if v else "0" for v in row).split("0") if r]
+    v = [len(r) for row in m.T for r in "".join("1" if v else "0" for v in row).split("0") if r]
+    # between the thin (side-to-side) and thick (top-to-bottom) stroke widths, like the pen looks overall
+    assert np.median(h) - 0.5 <= _pen_width(built_font, size) <= np.median(v) + 0.5
+    assert abs(_pen_width(built_font, size) - (np.median(h) + np.median(v)) / 2) <= 0.5
