@@ -14,7 +14,7 @@ from .charset import CHARS, VARIANTS
 from .fontbuild import PUA_BASE
 
 PAPER = {"A4": (1654, 2339), "Letter": (1700, 2200)}  # 200 dpi
-NOTEBOOK = Path(__file__).parent / "papers" / "notebook.jpg"  # scanned ruled sheet, 200 dpi
+NOTEBOOK = [Path(__file__).parent / "papers" / f"notebook-{i}.jpg" for i in (1, 2)]  # scanned spread, 200 dpi
 PAPER_CHOICES = [*PAPER, "Notebook"]
 MARGIN = 120
 RULE = (200, 215, 240)
@@ -32,8 +32,10 @@ def _versions(font_path):
 
 
 def detect_rules(gray):
-    """Ruled-paper scan -> (rule ys, margin line x or None, slope dy/dx). Rules are faint, so find them
-    as dips below the local background brightness rather than with a fixed threshold."""
+    """Ruled-paper scan -> (rule ys, (left x, right x) of the writing area, slope dy/dx).
+
+    Rules are faint, so they are found as dips below the local background brightness rather than with a
+    fixed threshold. Vertical lines in the outer thirds (margin rules, the binding) bound the writing area."""
     g = gray.astype(np.float32)
     H, W = g.shape
     dark = np.clip(cv2.blur(g, (41, 41)) - g, 0, None)
@@ -49,13 +51,14 @@ def detect_rules(gray):
     xl, xr = int(W * .05), int(W * .8)
     ys = peaks(dark[:, xl:xr].mean(axis=1), 20)
     cols = dark[int(H * .1):int(H * .85)].mean(axis=0)
-    cands = [x for x in peaks(cols, 20) if W * .5 < x < W * .92 and cols[x] > 6]
-    margin_x = max(cands, key=lambda x: cols[x]) if cands else None
+    verticals = [x for x in peaks(cols, 20) if cols[x] > 6]
+    left_x = max([x + 20 for x in verticals if x < W / 3], default=round(W * .06))
+    right_x = min([x - 40 for x in verticals if x > W * 2 / 3], default=round(W * .94))
     left = dark[:, xl:int(W * .2)].mean(axis=1)
     right = dark[:, int(W * .6):xr].mean(axis=1)
     shifts = [int(np.argmax(right[y - 12:y + 13])) - int(np.argmax(left[y - 12:y + 13])) for y in ys if 12 <= y < H - 13]
     slope = float(np.median(shifts)) / ((W * .6 + xr) / 2 - (xl + W * .2) / 2) if shifts else 0.0
-    return ys, margin_x, slope
+    return ys, (left_x, right_x), slope
 
 
 @lru_cache(maxsize=2)
@@ -65,13 +68,15 @@ def _scan(path):
 
 
 def _layout(paper, lined, size):
-    """-> (background, baselines, left x, right x, paper slope, x where rule ys were measured)"""
+    """-> list of sheets, used in turn: (background, baselines, left x, right x, paper slope, x where ys were measured)"""
     if paper == "Notebook":
-        img, ys, margin_x, slope = _scan(str(NOTEBOOK))
-        W = img.width
-        k = max(1, round(1.6 * size / float(np.median(np.diff(ys)))))  # big text skips rules
-        right = (margin_x - 20) if margin_x else W - MARGIN
-        return img, [y - 3 for y in ys[1::k]], round(W * .06), right, slope, W * .425
+        sheets = []
+        for path in NOTEBOOK:
+            img, ys, (left, right), slope = _scan(str(path))
+            k = max(1, round(1.6 * size / float(np.median(np.diff(ys[2:])))))  # big text skips rules
+            # ys[0], ys[1] bound the header band; writing starts on the first ruled row
+            sheets.append((img, [y - 3 for y in ys[2::k]], left, right, slope, img.width * .425))
+        return sheets
     W, H = PAPER.get(paper, PAPER["A4"])
     line_h = round(size * 1.6)
     baselines = list(range(MARGIN + size, H - MARGIN + 1, line_h))
@@ -80,7 +85,7 @@ def _layout(paper, lined, size):
         d = ImageDraw.Draw(img)
         for y in baselines:
             d.line([(MARGIN // 2, y + 4), (W - MARGIN // 2, y + 4)], fill=RULE, width=2)
-    return img, baselines, MARGIN, W - MARGIN, 0.0, 0
+    return [(img, baselines, MARGIN, W - MARGIN, 0.0, 0)]
 
 
 def _pick(versions, ch, last, rng):
@@ -112,10 +117,13 @@ def render_notes(font_path, text, *, size=48, color="#1a2a6c", paper="A4", lined
         return fonts[px]
 
     space = font(size).getlength(" ")
-    bg, baselines, left, right, paper_slope, slope_x0 = _layout(paper, lined, size)
+    sheets = _layout(paper, lined, size)
     pages = []
+    bg = baselines = left = right = paper_slope = slope_x0 = None
 
     def new_page():
+        nonlocal bg, baselines, left, right, paper_slope, slope_x0
+        bg, baselines, left, right, paper_slope, slope_x0 = sheets[len(pages) % len(sheets)]
         pages.append(bg.copy())
         return 0
 
@@ -125,10 +133,11 @@ def render_notes(font_path, text, *, size=48, color="#1a2a6c", paper="A4", lined
 
     def newline():
         nonlocal x, line, slope
-        x, line = left, line + 1
+        line += 1
         slope = math.tan(math.radians(rng.uniform(-0.3, 0.3)))
         if line >= len(baselines):
             line = new_page()
+        x = left  # after a possible sheet change: each sheet has its own margin
 
     def draw(cp):
         nonlocal x

@@ -68,25 +68,53 @@ def test_notes_see_rebuilt_font(sample_glyphs, tmp_path):
     assert "Q" in _versions(path)
 
 
-def test_detect_rules_on_notebook_scan():
+def test_detect_rules_on_both_notebook_sheets():
     from openfont.notes import NOTEBOOK, detect_rules
     from PIL import Image
-    ys, margin_x, slope = detect_rules(np.array(Image.open(NOTEBOOK).convert("L")))
-    gaps = np.diff(ys)
-    assert len(ys) >= 30 and abs(np.median(gaps) - 59) < 4 and gaps.min() > 40  # duplicates merged
-    assert abs(margin_x - 1448) < 10
-    assert abs(slope) < 0.01
+    for path, margin in zip(NOTEBOOK, (263, 185)):
+        ys, (left, right), slope = detect_rules(np.array(Image.open(path).convert("L")))
+        gaps = np.diff(ys[2:])
+        assert len(ys) >= 30 and abs(np.median(gaps) - 59) < 5 and gaps.min() > 40  # tilt duplicates merged
+        assert abs(left - (margin + 20)) < 12 and abs(right - 1595) < 15
+        assert abs(slope) < 0.01
 
 
-def test_notebook_notes_sit_on_rules_left_of_margin(built_font):
+def test_notebook_notes_sit_on_rules_inside_margins(built_font):
     from openfont.notes import NOTEBOOK, detect_rules
     from PIL import Image
-    paper = np.array(Image.open(NOTEBOOK).convert("L")).astype(int)
-    ys, margin_x, _ = detect_rules(paper.astype(np.uint8))
+    paper = np.array(Image.open(NOTEBOOK[0]).convert("L")).astype(int)
+    ys, (left, right), _ = detect_rules(paper.astype(np.uint8))
     page = render_notes(built_font, "xxxx xxxx " * 30, size=40, paper="Notebook", color="#000000", seed=1)[0]
     assert page.size == (paper.shape[1], paper.shape[0])
     ink = (paper - np.array(page.convert("L")).astype(int)) > 80
     rows = np.nonzero(ink.any(axis=1))[0]
     first_bottom = rows[rows < rows.min() + 40].max()
-    assert min(abs(first_bottom - y) for y in ys) < 10
-    assert np.nonzero(ink.any(axis=0))[0].max() < margin_x
+    assert min(abs(first_bottom - y) for y in ys[2:]) < 10  # on a ruled row, not in the header band
+    assert first_bottom > ys[1]
+    cols = np.nonzero(ink.any(axis=0))[0]
+    assert cols.min() >= left - 5 and cols.max() <= right
+
+
+def test_notebook_pages_alternate_sheets(built_font):
+    from openfont.notes import NOTEBOOK
+    from PIL import Image
+    pages = render_notes(built_font, "word " * 1500, size=40, paper="Notebook", seed=0)
+    assert len(pages) >= 3
+    sheets = [np.array(Image.open(p).convert("L")).astype(int) for p in NOTEBOOK]
+    for i, page in enumerate(pages[:3]):
+        g = np.array(page.convert("L")).astype(int)
+        # each page's paper (pixels the text didn't touch) matches the expected sheet
+        diffs = [np.mean(np.abs(g - s)) for s in sheets]
+        assert int(np.argmin(diffs)) == i % 2
+
+
+def test_second_sheet_lines_start_at_its_own_margin(built_font):
+    from openfont.notes import NOTEBOOK, detect_rules
+    from PIL import Image
+    paper = np.array(Image.open(NOTEBOOK[1]).convert("L")).astype(int)
+    _, (left, _), _ = detect_rules(paper.astype(np.uint8))
+    pages = render_notes(built_font, "xxxx " * 1200, size=40, paper="Notebook", color="#000000", seed=0)
+    ink = (paper - np.array(pages[1].convert("L")).astype(int)) > 80
+    rows = np.nonzero(ink.any(axis=1))[0]
+    first_line = ink[rows.min():rows.min() + 40]
+    assert abs(np.nonzero(first_line.any(axis=0))[0].min() - left) < 25

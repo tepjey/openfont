@@ -153,4 +153,4 @@ def test_notes_on_notebook_paper(client):
     r = client.post("/notes", json={"text": "hi", "paper": "Notebook", "format": "png"})
     assert r.mimetype == "image/png"
     from PIL import Image
-    assert Image.open(io.BytesIO(r.data)).size == (1701, 2336)
+    assert Image.open(io.BytesIO(r.data)).size == (1702, 2336)
