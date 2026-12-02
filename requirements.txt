@@ -1,0 +1,7 @@
+flask>=3.0,<4
+waitress>=3.0,<4
+opencv-python>=4.7,<6
+pillow>=10.0,<13
+fonttools>=4.40,<5
+brotli>=1.1,<2
+numpy>=1.26,<3

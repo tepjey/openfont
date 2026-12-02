@@ -1,350 +1,535 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>OpenFont: your handwriting as a font</title>
-<style>
-  :root {
-    --paper: #fbfcfe;
-    --grid: #e3ebf6;
-    --ink: #1c2f6e;
-    --text: #23262d;
-    --muted: #677084;
-    --flag: #c2402a;
-    --ok: #2f7d4f;
-  }
-  * { box-sizing: border-box; }
-  [hidden] { display: none !important; } /* flex labels would otherwise ignore the hidden attribute */
-  body {
-    margin: 0;
-    color: var(--text);
-    font: 16px/1.55 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
-    background-color: var(--paper);
-    background-image:
-      linear-gradient(var(--grid) 1px, transparent 1px),
-      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-    background-size: 24px 24px;
-  }
-  main { max-width: 900px; margin: 0 auto; padding: 48px 20px 96px; }
-  header h1 {
-    font-family: "Mine", "Ink Free", "Segoe Print", cursive;
-    font-weight: 400;
-    font-size: clamp(2.4rem, 6vw, 3.8rem);
-    line-height: 1.1;
-    color: var(--ink);
-    margin: 0 0 8px;
-  }
-  header p { margin: 0; color: var(--muted); max-width: 60ch; }
-  section {
-    background: #fff;
-    border: 1px solid #d5deec;
-    border-left: 4px solid var(--ink);
-    border-radius: 6px;
-    padding: 22px 24px;
-    margin-top: 28px;
-  }
-  section.locked { opacity: .55; }
-  h2 { font-size: 1.15rem; margin: 0 0 6px; display: flex; gap: 12px; align-items: baseline; }
-  h2 .n {
-    display: inline-grid; place-items: center;
-    width: 1.8rem; height: 1.8rem; border-radius: 50%;
-    background: var(--ink); color: #fff; font-size: .9rem; flex: none;
-  }
-  .hint { color: var(--muted); margin: 0 0 14px; max-width: 70ch; }
-  button, .btn {
-    font: inherit; font-weight: 600;
-    background: var(--ink); color: #fff;
-    border: 0; border-radius: 6px;
-    padding: 9px 16px; cursor: pointer; text-decoration: none;
-    display: inline-block;
-  }
-  button.secondary, .btn.secondary { background: #fff; color: var(--ink); border: 1.5px solid var(--ink); }
-  button:disabled { opacity: .5; cursor: not-allowed; }
-  :focus-visible { outline: 3px solid #7aa2ff; outline-offset: 2px; }
-  .drop {
-    border: 2px dashed #9fb2d6; border-radius: 8px;
-    padding: 28px; text-align: center; color: var(--muted); cursor: pointer;
-  }
-  .drop.over { background: #eef3fc; border-color: var(--ink); }
-  .log { list-style: none; padding: 0; margin: 12px 0 0; }
-  .log li { padding: 4px 0; }
-  .log .bad { color: var(--flag); }
-  .log .good { color: var(--ok); }
-  .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 12px; }
-  label { font-size: .92rem; color: var(--muted); display: flex; gap: 6px; align-items: center; }
-  input[type=text], select, textarea, input[type=number] {
-    font: inherit; color: var(--text);
-    border: 1px solid #c3cee2; border-radius: 6px; padding: 7px 10px; background: #fff;
-  }
-  textarea { width: 100%; min-height: 140px; resize: vertical; }
-  .glyphs {
-    display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-    gap: 10px; max-height: 520px; overflow: auto; padding: 2px;
-  }
-  .g { border: 1px solid #e1e7f2; border-radius: 6px; padding: 6px; }
-  .g b { font-size: .85rem; color: var(--muted); font-weight: 600; }
-  .g .vs { display: flex; gap: 4px; margin-top: 4px; }
-  .g button {
-    padding: 0; background: #fff; border: 2px solid transparent; border-radius: 4px; flex: 1;
-  }
-  .g button img { display: block; width: 100%; height: auto; }
-  .g button.flag { border-color: var(--flag); }
-  .g button.off img { opacity: .15; }
-  .g button.off { background: repeating-linear-gradient(45deg, #fff, #fff 5px, #f1f1f1 5px, #f1f1f1 10px); }
-  .legend { font-size: .88rem; color: var(--muted); margin-top: 10px; }
-  .legend span.f { color: var(--flag); font-weight: 600; }
-  .preview { margin-top: 14px; border: 1px solid #e1e7f2; border-radius: 6px; background: #fff; min-height: 80px; }
-  .preview img { display: block; width: 100%; height: auto; }
-  .tip { background: #f2f6fd; border-radius: 6px; padding: 10px 14px; font-size: .92rem; margin-top: 12px; }
-  .status { font-size: .92rem; margin-left: 4px; }
-  @media (max-width: 560px) { section { padding: 18px 16px; } }
-  @media (prefers-reduced-motion: no-preference) { .drop { transition: background .15s; } }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OpenFont — Handwriting &amp; AI Font Studio</title>
+  <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
-<main>
-  <header>
-    <h1 id="title">Your handwriting, as a font</h1>
-    <p>Fill in a template by hand, photograph it, and get a font you can install and type with, plus handwritten-looking notes. Everything stays on this computer.</p>
-  </header>
+  <div class="app-shell">
+    <!-- Top Header inside Shell -->
+    <header class="shell-header">
+      <a class="brand" href="#/">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 19l7-7 3 3-7 7-3-3z"/>
+            <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/>
+            <path d="M2 2l7.586 7.586"/>
+            <circle cx="11" cy="11" r="2"/>
+          </svg>
+        </span>
+        <span>openfont</span>
+      </a>
 
-  <section>
-    <h2><span class="n">1</span>Print the template</h2>
-    <p class="hint">Three pages. Each page is one version of every letter, so your font gets three slightly different shapes per letter. Use a dark pen, keep each character inside its box, and sit letters on the blue baseline tick.</p>
-    <a class="btn" href="/template.pdf" download>Download template (PDF)</a>
-  </section>
+      <!-- Step Pill Navigation (visible in editor views) -->
+      <nav class="header-center" id="headerSteps" aria-label="Font creation steps" hidden>
+        <a class="step-pill" data-step="create" href="#/p/default/create">1. Create</a>
+        <a class="step-pill" data-step="review" href="#/p/default/review">2. Review</a>
+        <a class="step-pill" data-step="build" href="#/p/default/build">3. Build</a>
+        <a class="step-pill" data-step="notes" href="#/p/default/notes">4. Notes</a>
+      </nav>
 
-  <section>
-    <h2><span class="n">2</span>Upload your filled pages</h2>
-    <p class="hint">Photos or scans, any order. Make sure all four black corner squares are in the shot.</p>
-    <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose photos to upload">
-      Drop photos here, or click to choose
-      <input type="file" id="file" accept="image/*" multiple hidden>
-    </div>
-    <ul class="log" id="log" aria-live="polite"></ul>
-  </section>
+      <div class="header-actions">
+        <button class="circle-btn" id="aiSettingsBtn" type="button" aria-label="AI Provider Settings" title="AI Provider Settings">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+        <button class="circle-btn" id="themeBtn" type="button" aria-label="Toggle dark mode" title="Toggle light/dark mode">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+        <a class="circle-btn" href="https://ko-fi.com/tepjey" target="_blank" rel="noopener" aria-label="Support on Ko-fi" title="Support on Ko-fi">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+        </a>
+        <a class="circle-btn navy" href="https://github.com/tepjey/openfont" target="_blank" rel="noopener" aria-label="OpenFont on GitHub" title="OpenFont on GitHub">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+        </a>
+      </div>
+    </header>
 
-  <section id="review">
-    <h2><span class="n">3</span>Check your letters</h2>
-    <p class="hint">Click a version to leave it out of the font. The other versions of that letter fill in for it.</p>
-    <div class="row" id="thresholds"></div>
-    <div class="glyphs" id="glyphs"><p class="hint">Upload a page to see your letters here.</p></div>
-    <p class="legend"><span class="f">Red outline</span>: box looked empty or the ink touched its edge. Check it, re-upload, or leave it out.</p>
-  </section>
+    <div class="shell-body">
+      <!-- Floating Left Icon Rail -->
+      <aside class="side-rail" aria-label="Workspace navigation">
+        <div class="rail-group">
+          <a class="rail-btn active" data-rail="home" href="#/" title="Dashboard" aria-label="Dashboard">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          </a>
+          <a class="rail-btn" data-rail="create" href="#/p/default/create" title="Create Letters" aria-label="Create Letters">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          </a>
+          <a class="rail-btn" data-rail="review" href="#/p/default/review" title="Review Glyphs" aria-label="Review Glyphs">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          </a>
+          <a class="rail-btn" data-rail="build" href="#/p/default/build" title="Build & Export Font" aria-label="Build and Export Font">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          </a>
+          <a class="rail-btn" data-rail="notes" href="#/p/default/notes" title="Notes Studio" aria-label="Notes Studio">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          </a>
+        </div>
+        <div class="rail-group">
+          <button class="rail-btn" id="railImportBtn" type="button" title="Import .openfont.zip" aria-label="Import project zip">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          </button>
+          <button class="rail-btn" id="railSettingsBtn" type="button" title="AI Provider Settings" aria-label="AI Provider Settings">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/></svg>
+          </button>
+        </div>
+      </aside>
 
-  <section id="build">
-    <h2><span class="n">4</span>Build your font and write notes</h2>
-    <div class="row">
-      <label>Font name <input type="text" id="family" maxlength="60" value="My Handwriting"></label>
-      <button id="buildBtn">Build font</button>
-      <a class="btn secondary" id="dl" href="/font.ttf" hidden>Download .ttf</a>
-      <span class="status" id="buildStatus" aria-live="polite"></span>
-    </div>
-    <p class="tip">To install: double-click the downloaded .ttf and choose <b>Install</b>. In Word, open Font &gt; Advanced and tick <b>Use Contextual Alternates</b> so repeated letters change shape.</p>
+      <input type="file" id="importZipFile" accept=".zip" hidden>
 
-    <div id="notes" hidden>
-      <h2 style="margin-top:22px">Write a note</h2>
-      <textarea id="text" aria-label="Note text">Dear Sam,
+      <!-- Main Workspace -->
+      <main class="shell-main">
+        <!-- VIEW 0: 3-COLUMN FROSTED BENTO DASHBOARD -->
+        <section id="viewHome" class="bento-grid" aria-label="OpenFont Dashboard">
+          <!-- LEFT COLUMN -->
+          <div class="bento-col">
+            <!-- Hero Active Font Card -->
+            <div class="glass-card">
+              <div class="card-title-row" style="margin-bottom:8px">
+                <span class="card-kicker">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg>
+                  Active Font
+                </span>
+                <a class="circle-btn navy" id="heroOpenBtn" href="#/p/default/create" title="Open active project" aria-label="Open active project" style="width:34px;height:34px;min-width:34px;min-height:34px">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
+                </a>
+              </div>
+              <div class="hero-metric" id="heroGlyphCount">0 / 83</div>
+              <div class="hero-sub" id="heroFontSub">My Handwriting &middot; Ready to create</div>
+
+              <div class="quick-actions-label">Quick Actions</div>
+              <div class="quick-actions">
+                <button class="qa-btn" id="qaNewBtn" type="button">
+                  <span class="qa-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span>
+                  New Font
+                </button>
+                <a class="qa-btn" id="qaAiBtn" href="#/p/default/create">
+                  <span class="qa-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
+                  AI Studio
+                </a>
+                <a class="qa-btn" href="/template.pdf">
+                  <span class="qa-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></span>
+                  Template
+                </a>
+                <button class="qa-btn" id="qaImportBtn" type="button">
+                  <span class="qa-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></span>
+                  Import
+                </button>
+              </div>
+            </div>
+
+            <!-- Your Font Projects List (like Recent Transactions) -->
+            <div class="solid-card">
+              <div class="card-title-row">
+                <h2 class="card-title">Your Font Projects</h2>
+                <button class="link-muted" id="newProjectBtn" type="button">+ New</button>
+              </div>
+              <div class="item-list" id="projectsGrid"></div>
+            </div>
+          </div>
+
+          <!-- CENTER COLUMN -->
+          <div class="bento-col">
+            <!-- Top 2 KPI Cards -->
+            <div class="kpi-pair">
+              <div class="glass-card">
+                <div class="kpi-label">Total Projects</div>
+                <div class="kpi-row">
+                  <span class="kpi-val" id="kpiProjects">1</span>
+                  <span class="pill-badge up">Local</span>
+                </div>
+              </div>
+              <div class="glass-card">
+                <div class="kpi-label">Built Fonts</div>
+                <div class="kpi-row">
+                  <span class="kpi-val" id="kpiBuilt">0</span>
+                  <span class="pill-badge">TTF/WOFF2</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Character Coverage Chart Card (like Earning Activity) -->
+            <div class="solid-card">
+              <div class="card-title-row">
+                <h2 class="card-title">Character Coverage</h2>
+                <span class="pill-badge" id="chartProjectPill">Active</span>
+              </div>
+              <div class="chart-body">
+                <div>
+                  <div class="chart-stat-big" id="chartPct">0%</div>
+                  <div class="chart-stat-sub" id="chartVariants">0 variants ready</div>
+                </div>
+                <div class="bar-chart" id="coverageBars" aria-label="Character coverage by category"></div>
+              </div>
+            </div>
+
+            <!-- Style Presets List (like Upcoming Payments) -->
+            <div class="solid-card">
+              <div class="card-title-row">
+                <h2 class="card-title">Quick Style Presets</h2>
+                <a class="link-muted" id="presetsStudioLink" href="#/p/default/create">Studio</a>
+              </div>
+              <div class="item-list" id="dashPresetsList"></div>
+            </div>
+          </div>
+
+          <!-- RIGHT COLUMN -->
+          <div class="bento-col">
+            <!-- Quick Font Studio Card (like Send Money) -->
+            <div class="solid-card">
+              <div class="card-title-row">
+                <h2 class="card-title">Quick Font Studio</h2>
+              </div>
+
+              <div class="sub-box">
+                <div class="sub-box-row">
+                  <div class="list-left">
+                    <span class="avatar-circle" aria-hidden="true">AI</span>
+                    <div class="list-text">
+                      <div class="list-name" id="dashEngineName">Offline Style Engine</div>
+                      <div class="list-sub" id="dashEngineSub">Rule-based &middot; No API key</div>
+                    </div>
+                  </div>
+                  <button class="link-muted" id="dashChangeEngineBtn" type="button">Change</button>
+                </div>
+              </div>
+
+              <div class="sub-box">
+                <label class="field" style="margin-bottom:8px">
+                  Font Name
+                  <input type="text" id="dashFontName" placeholder="e.g. Field Notes" maxlength="60">
+                </label>
+                <label class="field">
+                  Style Prompt
+                  <textarea id="dashPrompt" rows="2" placeholder="Cozy fountain pen handwriting, gentle slant..."></textarea>
+                </label>
+              </div>
+
+              <div class="sub-box-row" style="font-size:0.8rem; color:var(--muted); margin:0 4px 14px">
+                <span>Output Format</span>
+                <strong style="color:var(--text)">83 chars &middot; 3 variants</strong>
+              </div>
+
+              <button class="pill-cta" id="dashGenerateBtn" type="button">Generate &amp; Build Font</button>
+            </div>
+
+            <!-- Metallic Live Specimen Card (like Credit Card / VISA) -->
+            <a class="specimen-card" id="specimenCard" href="#/p/default/build">
+              <div class="specimen-top">
+                <span>openfont</span>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="9" y1="5" x2="9" y2="19"/></svg>
+              </div>
+              <div class="specimen-sample" id="specimenSample">Aa Bb Cc 123</div>
+              <div class="specimen-bottom">
+                <span class="specimen-name" id="specimenName">My Handwriting</span>
+                <span class="specimen-badge" id="specimenBadge">TTF</span>
+              </div>
+            </a>
+          </div>
+        </section>
+
+        <!-- VIEW 1: CREATE -->
+        <section id="viewCreate" hidden>
+          <div class="solid-card">
+            <div class="card-title-row">
+              <h2 class="card-title" style="font-size:1.15rem">1. Create your letters</h2>
+              <div class="mode-tabs" role="tablist" aria-label="Creation mode">
+                <button class="mode-tab active" id="tabAi" role="tab" aria-selected="true" type="button">Style Prompt / AI</button>
+                <button class="mode-tab" id="tabScan" role="tab" aria-selected="false" type="button">From Handwriting</button>
+              </div>
+            </div>
+
+            <div id="panelAi">
+              <div class="sub-box">
+                <div class="sub-box-row" style="flex-wrap:wrap">
+                  <div>
+                    <strong>Engine:</strong> <span id="providerLabel">Offline Style Engine (rule-based, no API key)</span>
+                    <span class="pill-badge up" id="styleLockBadge" hidden style="margin-left:8px">Style locked</span>
+                  </div>
+                  <div class="row">
+                    <button class="ghost" id="clearLockBtn" type="button" hidden>Unlock Style</button>
+                    <button class="secondary" id="openAiSettingsBtn" type="button">Configure Provider</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="preset-row" id="presetChips" aria-label="Style presets"></div>
+
+              <label class="field">
+                Describe your font style
+                <textarea id="aiPrompt" rows="2" placeholder="e.g. Cozy fountain pen handwriting, gentle rightward slant, warm organic flow"></textarea>
+                <span class="field-error" id="aiPromptError" hidden></span>
+              </label>
+
+              <div class="row" style="margin-top:16px">
+                <button class="secondary" id="aiSampleBtn" type="button">Preview Sample (11 chars)</button>
+                <button id="aiFullBtn" type="button">Generate Full Font (83 chars)</button>
+                <button class="danger" id="aiCancelBtn" type="button" hidden>Cancel</button>
+                <a class="btn ghost" id="toReviewLink" href="#/p/default/review" hidden>Review Letters &rarr;</a>
+              </div>
+
+              <div class="progress-wrap" id="aiProgressWrap" hidden aria-live="polite">
+                <div class="row" style="justify-content:space-between">
+                  <span id="aiProgressText">Preparing…</span>
+                  <strong id="aiProgressPct">0%</strong>
+                </div>
+                <div class="progress-track"><div class="progress-fill" id="aiProgressFill"></div></div>
+              </div>
+            </div>
+
+            <div id="panelScan" hidden>
+              <p class="hint">Print the 3-page template, fill each box with a dark pen (sitting letters on the blue baseline tick), then photograph or scan each page with all 4 black corner squares visible.</p>
+              <div class="row" style="margin-bottom:16px">
+                <a class="btn secondary" href="/template.pdf">Download 3-Page Template (PDF)</a>
+                <button class="secondary" id="cameraBtn" type="button">Take Photo (Mobile)</button>
+                <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden>
+              </div>
+              <div class="drop" id="drop" tabindex="0" role="button" aria-label="Upload filled template pages">
+                <strong>Drop template photos or scans here</strong>, or click to choose files<br>
+                <small>Supports PNG, JPG, WEBP up to 40 MB</small>
+              </div>
+              <input type="file" id="file" accept="image/*" multiple hidden>
+              <ul class="log" id="log" aria-live="polite"></ul>
+              <div class="row" id="thresholds" style="margin-top:12px"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 2: REVIEW -->
+        <section id="viewReview" hidden>
+          <div class="solid-card">
+            <div class="card-title-row">
+              <h2 class="card-title" style="font-size:1.15rem">2. Review &amp; refine letters</h2>
+              <div class="row">
+                <button class="secondary" id="enableAllBtn" type="button">Enable All</button>
+                <button class="secondary" id="disableFlaggedBtn" type="button">Disable Flagged</button>
+                <a class="btn" id="toBuildLink" href="#/p/default/build">Continue to Build &rarr;</a>
+              </div>
+            </div>
+            <p class="hint">Click any variant thumbnail to include or exclude it, or click the inspect icon to view larger previews and regenerate that character.</p>
+
+            <div class="filter-bar">
+              <div class="row" id="filterPills" role="group" aria-label="Filter characters">
+                <button class="chip active" data-filter="all" type="button">All</button>
+                <button class="chip" data-filter="upper" type="button">A–Z</button>
+                <button class="chip" data-filter="lower" type="button">a–z</button>
+                <button class="chip" data-filter="digit" type="button">0–9</button>
+                <button class="chip" data-filter="punct" type="button">Punctuation</button>
+                <button class="chip" data-filter="flagged" type="button">Flagged</button>
+                <button class="chip" data-filter="disabled" type="button">Disabled</button>
+              </div>
+              <span class="inline-label" id="filterCount"></span>
+            </div>
+
+            <div class="glyphs" id="glyphs"></div>
+            <p class="hint" id="reviewEmpty" hidden style="margin-top:14px">No glyphs in this project yet. Go to <strong>Create</strong> to generate or upload your letters first.</p>
+          </div>
+        </section>
+
+        <!-- VIEW 3: BUILD & EXPORT -->
+        <section id="viewBuild" hidden>
+          <div class="solid-card">
+            <div class="card-title-row">
+              <h2 class="card-title" style="font-size:1.15rem">3. Build &amp; export your font</h2>
+              <a class="btn secondary" id="toNotesLink" href="#/p/default/notes" hidden>Open Notes Studio &rarr;</a>
+            </div>
+
+            <div class="meta-grid">
+              <label class="field">
+                Font Family Name
+                <input type="text" id="family" value="My Handwriting" maxlength="60">
+              </label>
+              <label class="field">
+                Designer / Author (optional)
+                <input type="text" id="designer" placeholder="Your name" maxlength="120">
+              </label>
+              <label class="field">
+                Version
+                <input type="text" id="version" value="1.0" maxlength="20">
+              </label>
+              <label class="field">
+                License / Ownership Note
+                <input type="text" id="license" value="You own this font. Created with OpenFont." maxlength="300">
+              </label>
+            </div>
+
+            <div class="row">
+              <button id="buildBtn" type="button">Build Font (.ttf + .woff2)</button>
+              <a class="btn secondary" id="dlTtf" href="/font.ttf" hidden>Download .ttf</a>
+              <a class="btn secondary" id="dlWoff2" href="/font.woff2" hidden>Download .woff2</a>
+              <button class="ghost" id="resetProjectBtn" type="button">Clear Glyphs</button>
+              <span class="inline-label" id="buildStatus" aria-live="polite"></span>
+            </div>
+
+            <div class="type-tester" id="typeTester" hidden>
+              <div class="row" style="justify-content:space-between; margin-bottom:8px">
+                <strong style="font-size:0.82rem; color:var(--muted)">LIVE TYPE TESTER (contextual alternates active)</strong>
+                <label class="inline-label">Size <input type="range" id="testerSize" min="20" max="72" value="38"></label>
+              </div>
+              <input type="text" class="type-tester-input" id="testerText" value="The quick brown fox jumps over 123 lazy dogs!" aria-label="Live font tester">
+            </div>
+
+            <div id="cssSnippetWrap" hidden style="margin-top:18px">
+              <div class="row" style="justify-content:space-between">
+                <strong style="font-size:0.9rem">Web CSS Snippet (<code>@font-face</code>)</strong>
+                <button class="secondary" id="copyCssBtn" type="button">Copy CSS</button>
+              </div>
+              <pre class="code-block" id="cssSnippet"></pre>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 4: NOTES STUDIO -->
+        <section id="viewNotes" hidden>
+          <div class="solid-card">
+            <div class="card-title-row">
+              <h2 class="card-title" style="font-size:1.15rem">4. Write handwritten notes</h2>
+              <div class="row">
+                <button class="secondary" id="pngBtn" type="button">Download PNG</button>
+                <button id="pdfBtn" type="button">Download PDF</button>
+              </div>
+            </div>
+
+            <p class="hint" id="notesNeedBuild" hidden>Build your font in <strong>Step 3</strong> first to render handwritten notes.</p>
+
+            <div class="notes-grid" id="notesContent">
+              <div>
+                <label class="field">
+                  Note text
+                  <textarea id="text" rows="7">Dear Sam,
 Thanks for the lovely dinner on Saturday. The apple pie was even better than last time!
 See you soon.</textarea>
-      <div class="row" style="margin-top:10px">
-        <label>Size <input type="number" id="size" min="16" max="160" value="56" style="width:5em"></label>
-        <label>Ink <input type="color" id="color" value="#1c2f6e"></label>
-        <label>Paper <select id="paper"><option>A4</option><option>Letter</option><option>Notebook</option></select></label>
-        <label id="sheetLabel" hidden>Start on <select id="sheet"><option value="left">Left page</option><option value="right">Right page</option></select></label>
-        <label id="linedLabel"><input type="checkbox" id="lined" checked> Lined</label>
-        <label>Lift text <input type="range" id="lift" min="-10" max="30" step="1" value="0"> <span id="liftOut">0 px</span></label>
-        <label>Mistakes <input type="range" id="mistakes" min="0" max="2" step="0.1" value="0"> <span id="mistakesOut">Off</span></label>
-        <button class="secondary" id="pngBtn">Download PNG</button>
-        <button id="pdfBtn">Download PDF</button>
-      </div>
-      <div class="preview" id="preview"></div>
+                </label>
+
+                <div class="row" style="margin-top:14px">
+                  <span class="inline-label">Ink:</span>
+                  <button class="swatch" type="button" data-color="#243863" style="background:#243863" title="Navy ink" aria-label="Navy ink"></button>
+                  <button class="swatch" type="button" data-color="#111827" style="background:#111827" title="Black ink" aria-label="Black ink"></button>
+                  <button class="swatch" type="button" data-color="#7f1d1d" style="background:#7f1d1d" title="Burgundy ink" aria-label="Burgundy ink"></button>
+                  <button class="swatch" type="button" data-color="#0f766e" style="background:#0f766e" title="Teal ink" aria-label="Teal ink"></button>
+                  <input type="color" id="color" value="#243863" aria-label="Custom ink color">
+                </div>
+
+                <div class="row" style="margin-top:14px">
+                  <label class="inline-label">Size <input type="number" id="size" min="16" max="160" value="56" style="width:5.4em"></label>
+                  <label class="inline-label">Paper
+                    <select id="paper">
+                      <option>A4</option>
+                      <option>Letter</option>
+                      <option>Notebook</option>
+                    </select>
+                  </label>
+                  <label class="inline-label" id="sheetLabel" hidden>Start on
+                    <select id="sheet">
+                      <option value="left">Left page</option>
+                      <option value="right">Right page</option>
+                    </select>
+                  </label>
+                  <label class="inline-label" id="linedLabel"><input type="checkbox" id="lined" checked> Lined</label>
+                </div>
+
+                <div class="row" style="margin-top:14px">
+                  <label class="inline-label">Lift text <input type="range" id="lift" min="-10" max="30" step="1" value="0"> <span id="liftOut">0 px</span></label>
+                  <label class="inline-label">Mistakes <input type="range" id="mistakes" min="0" max="2" step="0.1" value="0"> <span id="mistakesOut">Off</span></label>
+                </div>
+              </div>
+
+              <div class="preview" id="preview">
+                <div class="skeleton" aria-label="Rendering preview"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
     </div>
-  </section>
-</main>
 
-<script>
-const $ = (id) => document.getElementById(id);
-const VERSION_LABEL = (v) => `version ${v + 1}`;
-let disabled = new Set();
-let seed = 7;
+    <footer class="shell-footer">
+      <span>OpenFont — Free &amp; open-source (MIT). Runs 100% locally.</span>
+      <div class="row">
+        <a href="https://github.com/tepjey/openfont" target="_blank" rel="noopener">GitHub</a>
+        <span>&middot;</span>
+        <a href="https://ko-fi.com/tepjey" target="_blank" rel="noopener">Support on Ko-fi</a>
+      </div>
+    </footer>
+  </div>
 
-async function api(url, opts = {}) {
-  const r = await fetch(url, opts);
-  if (!r.ok) {
-    let msg = r.status === 413 ? "That photo is over 40 MB. Resize it and try again." : `Request failed (${r.status}).`;
-    try { msg = (await r.json()).error || msg; } catch {}
-    throw new Error(msg);
-  }
-  return r;
-}
-const postJSON = (url, body) => api(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  <!-- NATIVE DIALOG: AI SETTINGS -->
+  <dialog class="modal" id="aiModal" aria-labelledby="aiModalTitle">
+    <h3 id="aiModalTitle">AI Provider Settings</h3>
+    <p class="hint" style="margin-bottom:8px">Keys stay in your browser's <code>localStorage</code> and are sent directly from your machine to the provider you select.</p>
+    <div class="modal-fields">
+      <label class="field">
+        Engine
+        <select id="cfgProvider">
+          <option value="procedural">Offline Style Engine (rule-based, no API key)</option>
+          <option value="gemini">AI: Google Gemini (BYOK)</option>
+          <option value="openai">AI: OpenAI-Compatible (OpenAI / OpenRouter / Groq / LM Studio)</option>
+          <option value="ollama">AI: Ollama (100% Local)</option>
+        </select>
+      </label>
+      <label class="field" id="cfgKeyWrap" hidden>
+        API Key <small id="cfgEnvHint" style="font-weight:400"></small>
+        <input type="password" id="cfgApiKey" placeholder="Paste API key (optional if set in .env)">
+      </label>
+      <label class="field" id="cfgUrlWrap" hidden>
+        Base URL
+        <input type="url" id="cfgBaseUrl" placeholder="https://api.openai.com/v1">
+      </label>
+      <label class="field" id="cfgModelWrap" hidden>
+        Model
+        <input type="text" id="cfgModel" placeholder="gemini-2.5-flash">
+      </label>
+    </div>
+    <div class="modal-actions">
+      <button class="secondary" id="aiModalClose" type="button">Cancel</button>
+      <button id="aiModalSave" type="button">Save Settings</button>
+    </div>
+  </dialog>
 
-function logLine(text, cls) {
-  const li = document.createElement("li");
-  li.textContent = text;
-  li.className = cls;
-  $("log").prepend(li);
-}
+  <!-- NATIVE DIALOG: GLYPH INSPECTOR -->
+  <dialog class="modal" id="inspectorModal" aria-labelledby="inspectorTitle">
+    <h3 id="inspectorTitle">Inspect character <span id="inspectorChar"></span></h3>
+    <p class="hint" style="margin-bottom:6px">Click any variant below to enable or disable it, or regenerate all 3 variants with an optional tweak.</p>
+    <div class="inspector-grid" id="inspectorGrid"></div>
+    <label class="field">
+      Regenerate tweak (optional)
+      <input type="text" id="regenTweak" placeholder="e.g. taller loop, more slanted, bolder stroke">
+    </label>
+    <div class="modal-actions">
+      <button class="secondary" id="inspectorClose" type="button">Close</button>
+      <button id="regenConfirm" type="button">Regenerate Character</button>
+    </div>
+  </dialog>
 
-async function uploadFiles(files) {
-  for (const f of files) {
-    const fd = new FormData();
-    fd.append("file", f);
-    try {
-      const res = await (await api("/upload", { method: "POST", body: fd })).json();
-      const flagged = res.flagged.length ? ` ${res.flagged.length} to check: ${res.flagged.join(" ")}` : " All characters found.";
-      logLine(`${f.name}: page ${res.page + 1} read.${flagged}`, res.flagged.length ? "bad" : "good");
-    } catch (e) {
-      logLine(`${f.name}: ${e.message}`, "bad");
-    }
-  }
-  loadGlyphs();
-}
+  <!-- NATIVE DIALOG: NEW / RENAME PROJECT -->
+  <dialog class="modal" id="projectModal" aria-labelledby="projectModalTitle">
+    <h3 id="projectModalTitle">New Font Project</h3>
+    <div class="modal-fields">
+      <label class="field">
+        Font Project Name
+        <input type="text" id="projectNameInput" maxlength="60" placeholder="e.g. Field Notes Script">
+        <span class="field-error" id="projectNameError" hidden></span>
+      </label>
+    </div>
+    <div class="modal-actions">
+      <button class="secondary" id="projectModalCancel" type="button">Cancel</button>
+      <button id="projectModalSave" type="button">Create</button>
+    </div>
+  </dialog>
 
-const drop = $("drop"), fileInput = $("file");
-drop.onclick = () => fileInput.click();
-drop.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInput.click(); } };
-fileInput.onchange = () => { uploadFiles([...fileInput.files]); fileInput.value = ""; };
-drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("over"); };
-drop.ondragleave = () => drop.classList.remove("over");
-drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove("over"); uploadFiles([...e.dataTransfer.files]); };
+  <!-- NATIVE DIALOG: CONFIRM ACTION -->
+  <dialog class="modal" id="confirmModal" aria-labelledby="confirmTitle">
+    <h3 id="confirmTitle">Confirm</h3>
+    <p class="hint" id="confirmBody"></p>
+    <div class="modal-actions">
+      <button class="secondary" id="confirmCancel" type="button">Cancel</button>
+      <button class="danger" id="confirmOk" type="button">Confirm</button>
+    </div>
+  </dialog>
 
-async function loadGlyphs() {
-  const [list, settings] = await Promise.all([
-    (await api("/glyphs")).json(),
-    (await api("/settings")).json(),
-  ]);
-  disabled = new Set(settings.disabled);
-  $("family").value = settings.family;
-  const pages = new Set(list.map((g) => g.variant));
-  renderThresholds(pages, settings.threshold);
-  if (!list.length) return;
-  const byChar = new Map();
-  list.forEach((g) => { if (!byChar.has(g.char)) byChar.set(g.char, []); byChar.get(g.char).push(g); });
-  const box = $("glyphs");
-  box.replaceChildren();
-  const bust = Date.now();
-  for (const [ch, gs] of byChar) {
-    const tile = document.createElement("div");
-    tile.className = "g";
-    tile.innerHTML = `<b></b><div class="vs"></div>`;
-    tile.querySelector("b").textContent = ch;
-    for (const g of gs) {
-      const b = document.createElement("button");
-      b.className = (g.flags.length ? "flag " : "") + (disabled.has(g.stem) ? "off" : "");
-      b.setAttribute("aria-pressed", String(!disabled.has(g.stem)));
-      b.title = `${ch}, ${VERSION_LABEL(g.variant)}${g.flags.length ? " (" + g.flags.join(", ") + ")" : ""}. Click to ${disabled.has(g.stem) ? "use" : "leave out"}.`;
-      b.innerHTML = `<img alt="" src="/glyph/${g.stem}.png?${bust}">`;
-      b.onclick = async () => {
-        disabled.has(g.stem) ? disabled.delete(g.stem) : disabled.add(g.stem);
-        b.classList.toggle("off", disabled.has(g.stem));
-        b.setAttribute("aria-pressed", String(!disabled.has(g.stem)));
-        await postJSON("/settings", { disabled: [...disabled] });
-      };
-      tile.querySelector(".vs").append(b);
-    }
-    box.append(tile);
-  }
-}
+  <div class="toast" id="toast" hidden role="status" aria-live="polite"></div>
 
-function renderThresholds(pages, thresholds) {
-  const row = $("thresholds");
-  row.replaceChildren();
-  [...pages].sort().forEach((p) => {
-    const label = document.createElement("label");
-    label.innerHTML = `Page ${p + 1} ink <input type="range" min="-45" max="7" step="4"> <span></span>`;
-    const input = label.querySelector("input"), out = label.querySelector("span");
-    input.value = -(thresholds[String(p)] || 0); // right = thicker ink
-    out.textContent = input.value > 0 ? "thicker" : input.value < 0 ? "thinner" : "";
-    input.onchange = async () => {
-      try {
-        await postJSON(`/page/${p}/threshold`, { offset: -Number(input.value) });
-        loadGlyphs();
-      } catch (e) { logLine(e.message, "bad"); }
-    };
-    row.append(label);
-  });
-}
-
-$("family").onchange = () => postJSON("/settings", { family: $("family").value });
-
-$("buildBtn").onclick = async () => {
-  const btn = $("buildBtn");
-  btn.disabled = true;
-  $("buildStatus").textContent = "Building…";
-  try {
-    await postJSON("/settings", { family: $("family").value });
-    const res = await (await postJSON("/build", {})).json();
-    $("buildStatus").textContent = `Built "${res.family}" with ${res.characters} characters.`;
-    $("dl").hidden = false;
-    $("notes").hidden = false;
-    showFontInTitle();
-    preview();
-  } catch (e) {
-    $("buildStatus").textContent = e.message;
-  } finally {
-    btn.disabled = false;
-  }
-};
-
-async function showFontInTitle() {
-  try {
-    const face = new FontFace("Mine", `url(/font.ttf?${Date.now()})`);
-    document.fonts.add(await face.load());
-    $("title").style.fontFamily = "Mine, cursive";
-  } catch {}
-}
-
-const noteBody = (format) => ({
-  text: $("text").value, size: Number($("size").value), color: $("color").value,
-  paper: $("paper").value, lined: $("lined").checked, format, seed,
-  sheet: $("sheet").value, lift: Number($("lift").value), mistakes: Number($("mistakes").value) / 100,
-});
-
-let timer;
-async function preview() {
-  clearTimeout(timer);
-  timer = setTimeout(async () => {
-    try {
-      const blob = await (await postJSON("/notes", { ...noteBody("png"), first_page: true })).blob();
-      const img = new Image();
-      img.alt = "Preview of your handwritten note";
-      img.src = URL.createObjectURL(blob);
-      $("preview").replaceChildren(img);
-    } catch (e) {
-      $("preview").textContent = e.message;
-    }
-  }, 500);
-}
-["text", "size", "color", "paper", "lined", "sheet", "lift", "mistakes"].forEach((id) => $(id).addEventListener("input", preview));
-function syncPaperControls() {
-  const notebook = $("paper").value === "Notebook";
-  $("sheetLabel").hidden = !notebook;
-  $("linedLabel").hidden = notebook; // the notebook sheet already has its own lines
-  $("liftOut").textContent = `${$("lift").value} px`;
-  const m = Number($("mistakes").value);
-  $("mistakesOut").textContent = m ? `${m.toFixed(1)}% of words` : "Off";
-}
-["paper", "lift", "mistakes"].forEach((id) => $(id).addEventListener("input", syncPaperControls));
-
-async function download(format) {
-  try {
-    const blob = await (await postJSON("/notes", noteBody(format))).blob();
-    const ext = blob.type === "application/zip" ? "zip" : format; // multi-page PNG comes as a zip
-    const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: `notes.${ext}` });
-    a.click();
-  } catch (e) { $("preview").textContent = e.message; }
-}
-$("pngBtn").onclick = () => download("png");
-$("pdfBtn").onclick = () => download("pdf");
-
-// returning visit: show existing work and an already-built font
-loadGlyphs();
-fetch("/font.ttf", { method: "HEAD" }).then((r) => {
-  if (r.ok) { $("dl").hidden = false; $("notes").hidden = false; showFontInTitle(); preview(); }
-});
-</script>
+  <script src="/static/app.js"></script>
 </body>
 </html>

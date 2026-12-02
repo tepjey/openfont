@@ -9,7 +9,14 @@ import cv2
 from .charset import CHARS, VARIANTS, file_stem
 
 _LOCK = threading.Lock()  # Flask's dev server is threaded; serialize project.json read-modify-write
-DEFAULTS = {"family": "My Handwriting", "threshold": {str(p): 0 for p in range(VARIANTS)}, "disabled": []}
+DEFAULTS = {
+    "family": "My Handwriting",
+    "designer": "",
+    "version": "1.0",
+    "license": "You own this font. Created with OpenFont.",
+    "threshold": {str(p): 0 for p in range(VARIANTS)},
+    "disabled": [],
+}
 
 
 class Store:
@@ -18,6 +25,7 @@ class Store:
         for sub in ("uploads", "glyphs", "build"):
             (self.root / sub).mkdir(parents=True, exist_ok=True)
         self.font_path = self.root / "build" / "font.ttf"
+        self.woff2_path = self.root / "build" / "font.woff2"
 
     @property
     def settings(self):

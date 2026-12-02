@@ -3,6 +3,8 @@
 All geometry is in canonical page pixels (A4 at 300 dpi). Extraction warps photos
 back onto this same coordinate system, so these numbers are the single source of truth.
 """
+from pathlib import Path
+
 import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -23,14 +25,11 @@ GRID_X, GRID_Y = MARGIN + 2, 420
 BASELINE, XHEIGHT = 0.70, 0.42  # fractions of box height from the top
 ARUCO_DICT = cv2.aruco.DICT_4X4_50
 
-_FONT = "C:/Windows/Fonts/arial.ttf"
+_FONT = Path(__file__).parent / "assets" / "PlusJakartaSans-Regular.ttf"  # bundled (SIL OFL): same labels on every OS
 
 
 def _font(size):
-    try:
-        return ImageFont.truetype(_FONT, size)
-    except OSError:
-        return ImageFont.load_default(size)
+    return ImageFont.truetype(str(_FONT), size)
 
 
 def box_rects():

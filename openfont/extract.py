@@ -24,7 +24,7 @@ def load_image(data: bytes) -> np.ndarray:
         img = ImageOps.exif_transpose(img).convert("RGB")
         img.thumbnail((MAX_SIDE, MAX_SIDE))
     except Image.DecompressionBombError as e:
-        raise ExtractError("That photo is too large. Resize it below 50 megapixels and try again.") from e
+        raise ExtractError("That photo is too large. Resize it below 170 megapixels and try again.") from e
     except Exception as e:  # undecodable formats (HEIC) and malformed EXIF alike
         raise ExtractError("Couldn't read that image. Save it as JPG or PNG and try again.") from e
     return cv2.cvtColor(np.array(img), cv2.COLOR_RGB2BGR)

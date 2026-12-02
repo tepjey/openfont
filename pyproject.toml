@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "openfont"
+version = "0.2.0"
+description = "Turn handwriting or an AI prompt into an installable TrueType font and handwritten notes."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = [
+    "flask>=3.0,<4",
+    "waitress>=3.0,<4",
+    "opencv-python>=4.7,<6",
+    "pillow>=10.0,<13",
+    "fonttools>=4.40,<5",
+    "brotli>=1.1,<2",
+    "numpy>=1.26,<3",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "ruff>=0.6"]
+
+[project.scripts]
+openfont = "app:main"
+
+[tool.setuptools]
+py-modules = ["app"]
+
+[tool.setuptools.packages.find]
+include = ["openfont*"]
+
+[tool.setuptools.package-data]
+openfont = ["assets/*", "papers/*"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"

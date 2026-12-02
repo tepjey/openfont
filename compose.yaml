@@ -1,0 +1,16 @@
+services:
+  openfont:
+    build: .
+    ports:
+      - "127.0.0.1:5000:5000"  # only this computer; see README to allow other devices
+    volumes:
+      - openfont-data:/data
+    env_file:
+      - path: .env
+        required: false
+    extra_hosts:
+      - "host.docker.internal:host-gateway"  # lets OLLAMA_HOST=http://host.docker.internal:11434 reach Ollama on the host
+    restart: unless-stopped
+
+volumes:
+  openfont-data:
