@@ -51,7 +51,7 @@ def test_undecodable_upload():
 
 
 def test_load_image_roundtrip():
-    ok, buf = cv2.imencode(".png", filled_page(1))
+    _ok, buf = cv2.imencode(".png", filled_page(1))
     assert load_image(buf.tobytes()).shape == (3508, 2480, 3)
 
 
@@ -70,7 +70,7 @@ def test_extreme_threshold_keeps_empty_boxes_empty():
 def test_border_line_leaking_into_crop_is_ignored():
     from openfont.template import box_rects
     gray = cv2.cvtColor(np.array(render_page(0)), cv2.COLOR_RGB2GRAY)
-    _, (x, y, w, h) = box_rects()[0]
+    _, (x, y, w, _h) = box_rects()[0]
     cv2.line(gray, (x + 10, y + 16), (x + w - 10, y + 17), 150, 2)  # misregistered top border
     assert "empty" in extract_glyphs(gray)["A"][1]
 
@@ -78,21 +78,21 @@ def test_border_line_leaking_into_crop_is_ignored():
 def test_small_dot_kept():
     from openfont.template import box_rects
     gray = cv2.cvtColor(np.array(render_page(0)), cv2.COLOR_RGB2GRAY)
-    x, y, w, h = dict(box_rects())["."]
+    x, y, w, _h = dict(box_rects())["."]
     cv2.circle(gray, (x + w // 2, y + 140), 2, 20, -1)
     assert "empty" not in extract_glyphs(gray)["."][1]
 
 
 def test_decompression_bomb_is_clean_error(monkeypatch):
     from PIL import Image
-    ok, buf = cv2.imencode(".png", np.zeros((300, 300, 3), np.uint8))
+    _ok, buf = cv2.imencode(".png", np.zeros((300, 300, 3), np.uint8))
     monkeypatch.setattr(Image, "MAX_IMAGE_PIXELS", 1000)
     with pytest.raises(ExtractError):
         load_image(buf.tobytes())
 
 
 def test_huge_photo_is_downscaled():
-    ok, buf = cv2.imencode(".jpg", np.full((7000, 5000, 3), 255, np.uint8))
+    _ok, buf = cv2.imencode(".jpg", np.full((7000, 5000, 3), 255, np.uint8))
     assert max(load_image(buf.tobytes()).shape[:2]) <= 5000
 
 
@@ -107,7 +107,8 @@ def test_bottom_cut_off_by_printer_still_extracts():
 
 def test_legacy_print_with_old_bottom_marker_ids():
     import cv2 as _cv2
-    from openfont.template import ARUCO_DICT, MARKER, MARGIN, PAGE_PX
+
+    from openfont.template import ARUCO_DICT, MARGIN, MARKER, PAGE_PX
     page = filled_page(2)
     page[2900:3300, 900:] = 255  # remove new bottom markers
     aruco = _cv2.aruco.getPredefinedDictionary(ARUCO_DICT)

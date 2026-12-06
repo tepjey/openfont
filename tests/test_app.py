@@ -15,7 +15,7 @@ def client(tmp_path):
 
 
 def upload(client, page, **kw):
-    ok, buf = cv2.imencode(".jpg", phone_photo(filled_page(page), **kw))
+    _ok, buf = cv2.imencode(".jpg", phone_photo(filled_page(page), **kw))
     return client.post("/upload", data={"file": (io.BytesIO(buf.tobytes()), f"p{page}.jpg")})
 
 
@@ -51,7 +51,7 @@ def test_bad_upload_is_400_with_message(client):
 
 
 def test_photo_without_markers_is_400(client):
-    ok, buf = cv2.imencode(".png", 255 * (filled_page(0)[:400, 1000:1400] > 0))
+    _ok, buf = cv2.imencode(".png", 255 * (filled_page(0)[:400, 1000:1400] > 0))
     r = client.post("/upload", data={"file": (io.BytesIO(buf.tobytes()), "x.png")})
     assert r.status_code == 400 and "marker" in r.json["error"]
 
@@ -114,6 +114,7 @@ def test_long_note_png_returns_zip_of_pages(client):
 
 def test_build_with_untraceable_glyphs_is_400(tmp_path):
     import numpy as np
+
     from openfont.store import Store
     app = create_app(tmp_path)
     m = np.zeros((200, 240), np.uint8)
@@ -131,6 +132,7 @@ def test_threshold_offset_is_clamped(client):
 
 def test_concurrent_settings_writes_never_corrupt(tmp_path):
     import threading
+
     from openfont.store import Store
     s, errors = Store(tmp_path), []
 
@@ -138,8 +140,8 @@ def test_concurrent_settings_writes_never_corrupt(tmp_path):
         try:
             for _ in range(40):
                 s.save_settings({"family": "x" * (i % 7 + 1)})
-                s.settings
-        except Exception as e:
+                _ = s.settings
+        except (OSError, ValueError) as e:
             errors.append(e)
 
     ts = [threading.Thread(target=hammer, args=(i,)) for i in range(8)]

@@ -87,6 +87,7 @@ def test_ai_generate_validation(client):
 
 def test_svg_path_parser_and_quality_flags():
     import numpy as np
+
     from openfont.aifont import _parse_svg_path, _quality_flags
 
     strokes = _parse_svg_path("M 80 140 Q 100 90 120 44 C 135 80 145 110 160 140 M 96 104 L 144 104")

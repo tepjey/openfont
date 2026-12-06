@@ -6,7 +6,6 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-
 from fontTools.ttLib import TTFont
 from PIL import Image, ImageColor, ImageDraw, ImageFont
 
@@ -128,7 +127,7 @@ def _pen_width(font_path, size):
     h, v = median_run(m), median_run(m.T)
     if h is None:
         return max(2, round(size * 0.07))
-    return max(2, int(round((h + v) / 2)))
+    return max(2, round((h + v) / 2))
 
 
 def _misspell(word, rng):

@@ -6,7 +6,6 @@ back onto this same coordinate system, so these numbers are the single source of
 from pathlib import Path
 
 import cv2
-import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 from .charset import CHARS, VARIANTS

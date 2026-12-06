@@ -1,4 +1,5 @@
 """AI & procedural prompt-to-font generator producing OpenFont glyph masks."""
+import itertools
 import json
 import math
 import os
@@ -85,8 +86,7 @@ def parse_style_from_prompt(prompt: str) -> StyleParams:
     if any(w in p for w in ("calligraph", "fountain", "quill", "nib", "brush", "chisel")):
         s.nib_angle = 38.0
         s.taper = 0.6
-        if s.thickness < 9.0:
-            s.thickness = 9.0
+        s.thickness = max(s.thickness, 9.0)
 
     if any(w in p for w in ("bouncy", "playful", "comic", "bubbly", "fun", "quirky")):
         s.bounce = max(s.bounce, 3.0)
@@ -244,7 +244,7 @@ def _subdivide(pts: list[tuple[float, float]], step: float = 10.0) -> list[tuple
     if len(pts) < 2:
         return pts
     out = [pts[0]]
-    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+    for (x0, y0), (x1, y1) in itertools.pairwise(pts):
         dist = math.hypot(x1 - x0, y1 - y0)
         n = max(1, int(dist // step))
         for k in range(1, n + 1):
@@ -303,12 +303,12 @@ def _draw_strokes(strokes: list[list[tuple[float, float]]], style: StyleParams, 
             transformed.append((sx, sy))
 
         if len(transformed) == 1:
-            cx, cy = int(round(transformed[0][0])), int(round(transformed[0][1]))
-            cv2.circle(mask, (cx, cy), max(2, int(round(r * 1.1))), 255, -1, lineType=cv2.LINE_AA)
+            cx, cy = round(transformed[0][0]), round(transformed[0][1])
+            cv2.circle(mask, (cx, cy), max(2, round(r * 1.1)), 255, -1, lineType=cv2.LINE_AA)
             continue
 
         n_segs = len(transformed) - 1
-        for idx_seg, ((x0, y0), (x1, y1)) in enumerate(zip(transformed, transformed[1:])):
+        for idx_seg, ((x0, y0), (x1, y1)) in enumerate(itertools.pairwise(transformed)):
             # Pen-pressure taper at the start and end of each stroke
             u = (idx_seg + 0.5) / max(1, n_segs)
             end_factor = min(1.0, min(u, 1.0 - u) * 5.0)
@@ -318,13 +318,13 @@ def _draw_strokes(strokes: list[list[tuple[float, float]]], style: StyleParams, 
                 dx, dy = x1 - x0, y1 - y0
                 seg_len = math.hypot(dx, dy) + 1e-6
                 cross = abs((dx * nib_sin - dy * nib_cos) / seg_len)
-                seg_w = max(2, int(round(style.thickness * pressure * (0.45 + 0.75 * cross))))
+                seg_w = max(2, round(style.thickness * pressure * (0.45 + 0.75 * cross)))
             else:
-                seg_w = max(2, int(round(style.thickness * pressure)))
+                seg_w = max(2, round(style.thickness * pressure))
             cv2.line(
                 mask,
-                (int(round(x0)), int(round(y0))),
-                (int(round(x1)), int(round(y1))),
+                (round(x0), round(y0)),
+                (round(x1), round(y1)),
                 255,
                 thickness=seg_w,
                 lineType=cv2.LINE_AA,

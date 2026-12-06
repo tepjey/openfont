@@ -14,7 +14,7 @@ def _area(pts):
     return 0.5 * float(np.dot(x, np.roll(y, -1)) - np.dot(np.roll(x, -1), y))
 
 
-def trace(mask: np.ndarray, baseline: float = None, xheight: float = None) -> list[list[tuple[float, float]]]:
+def trace(mask: np.ndarray, baseline: float | None = None, xheight: float | None = None) -> list[list[tuple[float, float]]]:
     """Pixel row `baseline` maps to y=0 and `xheight` pixels to 500 units (defaults: the template's guides).
     Outer contours clockwise, holes counter-clockwise (TrueType)."""
     h = mask.shape[0]

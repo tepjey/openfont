@@ -95,6 +95,7 @@ def test_vertical_metrics_cover_glyphs(built_font):
 def test_small_high_writing_is_normalized(tmp_path):
     import cv2
     import numpy as np
+
     from openfont.fontbuild import build_font
     # every letter written small (x-height 30 px) and floating 15 px above the baseline tick (row 140)
     glyphs = {}

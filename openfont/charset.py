@@ -3,7 +3,7 @@ import string
 
 from fontTools.agl import UV2AGL
 
-PUNCT = ". , ! ? ' \" - ( ) : ; & @ / # $ % * + = _".split()
+PUNCT = [".", ",", "!", "?", "'", '"', "-", "(", ")", ":", ";", "&", "@", "/", "#", "$", "%", "*", "+", "=", "_"]
 CHARS = list(string.ascii_uppercase) + list(string.ascii_lowercase) + list(string.digits) + PUNCT
 VARIANTS = 3
 

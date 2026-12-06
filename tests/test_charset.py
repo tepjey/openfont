@@ -1,9 +1,9 @@
-from openfont.charset import CHARS, VARIANTS, glyph_name, file_stem
+from openfont.charset import CHARS, VARIANTS, file_stem, glyph_name
 
 
 def test_charset_contents():
     assert CHARS[:3] == ["A", "B", "C"] and "z" in CHARS and "9" in CHARS
-    assert set(". , ! ? ' \" - ( ) : ; & @ / # $ % * + = _".split()) <= set(CHARS)
+    assert {".", ",", "!", "?", "'", '"', "-", "(", ")", ":", ";", "&", "@", "/", "#", "$", "%", "*", "+", "=", "_"} <= set(CHARS)
     assert len(CHARS) == len(set(CHARS))
     assert VARIANTS == 3
 

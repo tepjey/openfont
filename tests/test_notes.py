@@ -1,6 +1,6 @@
-import pytest
 import cv2
 import numpy as np
+import pytest
 
 from openfont.notes import HAS_NOTEBOOK, render_notes, save_pdf
 
@@ -25,7 +25,7 @@ def test_letter_paper_size(built_font):
 
 def test_repeated_letters_differ(built_font):
     m = ink(render_notes(built_font, "eeeeee", size=80, seed=3, lined=False)[0]).astype(np.uint8)
-    n, labels, stats, _ = cv2.connectedComponentsWithStats(m)
+    _n, _labels, stats, _ = cv2.connectedComponentsWithStats(m)
     blobs = [m[y:y + h, x:x + w] for x, y, w, h, area in stats[1:] if area > 50]
     assert len(blobs) >= 6
     assert len({(b.shape, b.tobytes()) for b in blobs}) > 1
@@ -73,8 +73,9 @@ def test_notes_see_rebuilt_font(sample_glyphs, tmp_path):
 
 @_need_notebook
 def test_detect_rules_on_both_notebook_sheets():
-    from openfont.notes import NOTEBOOK, detect_rules
     from PIL import Image
+
+    from openfont.notes import NOTEBOOK, detect_rules
     for path, margin in zip(NOTEBOOK, (263, 185)):
         ys, (left, right), slope = detect_rules(np.array(Image.open(path).convert("L")))
         gaps = np.diff(ys[2:])
@@ -85,8 +86,9 @@ def test_detect_rules_on_both_notebook_sheets():
 
 @_need_notebook
 def test_notebook_notes_sit_on_rules_inside_margins(built_font):
-    from openfont.notes import NOTEBOOK, detect_rules
     from PIL import Image
+
+    from openfont.notes import NOTEBOOK, detect_rules
     paper = np.array(Image.open(NOTEBOOK[0]).convert("L")).astype(int)
     ys, (left, right), _ = detect_rules(paper.astype(np.uint8))
     page = render_notes(built_font, "xxxx xxxx " * 30, size=40, paper="Notebook", color="#000000", seed=1)[0]
@@ -102,8 +104,9 @@ def test_notebook_notes_sit_on_rules_inside_margins(built_font):
 
 @_need_notebook
 def test_notebook_pages_alternate_sheets(built_font):
-    from openfont.notes import NOTEBOOK
     from PIL import Image
+
+    from openfont.notes import NOTEBOOK
     pages = render_notes(built_font, "word " * 1500, size=40, paper="Notebook", seed=0)
     assert len(pages) >= 3
     sheets = [np.array(Image.open(p).convert("L")).astype(int) for p in NOTEBOOK]
@@ -116,8 +119,9 @@ def test_notebook_pages_alternate_sheets(built_font):
 
 @_need_notebook
 def test_second_sheet_lines_start_at_its_own_margin(built_font):
-    from openfont.notes import NOTEBOOK, detect_rules
     from PIL import Image
+
+    from openfont.notes import NOTEBOOK, detect_rules
     paper = np.array(Image.open(NOTEBOOK[1]).convert("L")).astype(int)
     _, (left, _), _ = detect_rules(paper.astype(np.uint8))
     pages = render_notes(built_font, "xxxx " * 1200, size=40, paper="Notebook", color="#000000", seed=0)
@@ -129,16 +133,18 @@ def test_second_sheet_lines_start_at_its_own_margin(built_font):
 
 @_need_notebook
 def test_notebook_uses_every_rule_even_at_large_size(built_font):
-    from openfont.notes import NOTEBOOK, _layout, detect_rules
     from PIL import Image
+
+    from openfont.notes import NOTEBOOK, _layout, detect_rules
     ys, _, _ = detect_rules(np.array(Image.open(NOTEBOOK[0]).convert("L")))
     baselines = _layout("Notebook", True, 72)[0][1]
     assert baselines == [y - 3 for y in ys[2:]]
 
 
 def _sheet_of(page):
-    from openfont.notes import NOTEBOOK
     from PIL import Image
+
+    from openfont.notes import NOTEBOOK
     g = np.array(page.convert("L")).astype(int)
     return int(np.argmin([np.mean(np.abs(g - np.array(Image.open(p).convert("L")).astype(int))) for p in NOTEBOOK]))
 
@@ -160,6 +166,7 @@ def test_lift_raises_text_off_the_line(built_font):
 
 def test_misspell_changes_word_plausibly():
     import random
+
     from openfont.notes import _misspell
     rng = random.Random(0)
     for word in ["hello", "notebook", "cat", "apple"]:
@@ -195,6 +202,7 @@ def test_cross_out_is_always_a_single_line(built_font):
 
 def test_pen_width_matches_typical_stroke(built_font):
     from PIL import Image, ImageDraw, ImageFont
+
     from openfont.notes import _pen_width
     size = 80
     img = Image.new("L", (size * 14, size * 2), 0)

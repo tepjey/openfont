@@ -1,18 +1,25 @@
 """Synthetic test inputs: a template filled in with a script-like system font, then made to look like a phone photo."""
+from pathlib import Path
+
 import cv2
 import numpy as np
 from PIL import ImageDraw, ImageFont
 
 from openfont.template import BASELINE, box_rects, render_page
 
+_BUNDLED_FONT = Path(__file__).resolve().parents[1] / "openfont" / "assets" / "PlusJakartaSans-Regular.ttf"
 FONTS = ["C:/Windows/Fonts/Inkfree.ttf", "C:/Windows/Fonts/segoepr.ttf", "C:/Windows/Fonts/segoesc.ttf"]
 
 
-def filled_page(page: int, font_path: str = None, size: int = 95) -> np.ndarray:
-    """BGR page with every character written on its baseline. Each page uses a different font so versions differ."""
+def filled_page(page: int, font_path: str | None = None, size: int = 95) -> np.ndarray:
+    """BGR page with every character written on its baseline. Each page varies so versions differ."""
     img = render_page(page)
     d = ImageDraw.Draw(img)
-    font = ImageFont.truetype(font_path or FONTS[page % len(FONTS)], size)
+    candidate = font_path or FONTS[page % len(FONTS)]
+    if Path(candidate).exists():
+        font = ImageFont.truetype(candidate, size)
+    else:
+        font = ImageFont.truetype(str(_BUNDLED_FONT), size + (page % 3) * 8)
     for ch, (x, y, w, h) in box_rects():
         d.text((x + w // 2, y + round(BASELINE * h)), ch, fill=(20, 20, 30), font=font, anchor="ms")
     return cv2.cvtColor(np.array(img), cv2.COLOR_RGB2BGR)
