@@ -1,7 +1,41 @@
+# Project data & local tooling
 data/
-__pycache__/
-.pytest_cache/
+my-font/
+.claude/
 .superpowers/
-.env
-.venv/
+docs/superpowers/
+design-system/
 
+# Environment & virtual environments
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+env/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# IDEs & OS
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+*.log
