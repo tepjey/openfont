@@ -26,7 +26,8 @@ ruff check .
 
 ## Guidelines
 
-- Keep the frontend zero-build (vanilla HTML/CSS/JS) so anyone can run OpenFont with Python alone.
+- Keep the frontend zero-build (vanilla HTML/CSS/ES modules under `static/js/`) so anyone can run OpenFont with Python alone.
+- Keep backend endpoints modular in Flask Blueprints under `openfont/web/routes/`.
 - Keep everything local-first—do not introduce telemetry, tracking, or external font/script CDNs.
 - Add tests under `tests/` for new backend functionality or bug fixes.
 - Open an issue first for large architectural changes so we can align on the approach.
