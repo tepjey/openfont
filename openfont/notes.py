@@ -15,7 +15,8 @@ from .fontbuild import PUA_BASE
 
 PAPER = {"A4": (1654, 2339), "Letter": (1700, 2200)}  # 200 dpi
 NOTEBOOK = [Path(__file__).parent / "papers" / f"notebook-{i}.jpg" for i in (1, 2)]  # scanned spread, 200 dpi
-PAPER_CHOICES = [*PAPER, "Notebook"]
+HAS_NOTEBOOK = all(p.exists() for p in NOTEBOOK)
+PAPER_CHOICES = [*PAPER, "Notebook"] if HAS_NOTEBOOK else list(PAPER)
 MARGIN = 120
 RULE = (200, 215, 240)
 
@@ -67,15 +68,24 @@ def _scan(path):
     return (img, *detect_rules(np.array(img.convert("L"))))
 
 
-def _layout(paper, lined, size):
+def _layout(paper, lined, size, custom_paper_path=None):
     """-> list of sheets, used in turn: (background, baselines, left x, right x, paper slope, x where ys were measured)"""
-    if paper == "Notebook":
+    if paper == "Notebook" and HAS_NOTEBOOK:
         sheets = []
         for path in NOTEBOOK:
             img, ys, (left, right), slope = _scan(str(path))
             # ys[0], ys[1] bound the header band; writing starts on the first ruled row
             sheets.append((img, [y - 3 for y in ys[2:]], left, right, slope, img.width * .425))  # every rule, whatever the size
         return sheets
+    if paper == "Custom" and custom_paper_path and Path(custom_paper_path).exists():
+        img = Image.open(custom_paper_path).convert("RGB")
+        ys, (left, right), slope = detect_rules(np.array(img.convert("L")))
+        if len(ys) >= 4:
+            return [(img, [y - 3 for y in ys], left, right, slope, img.width * .425)]
+        margin = max(60, round(img.width * 0.07))
+        line_h = round(size * 1.6)
+        baselines = list(range(margin + size, max(margin + size + 1, img.height - margin + 1), line_h))
+        return [(img, baselines, margin, max(margin + 100, img.width - margin), 0.0, 0)]
     W, H = PAPER.get(paper, PAPER["A4"])
     line_h = round(size * 1.6)
     baselines = list(range(MARGIN + size, H - MARGIN + 1, line_h))
@@ -144,7 +154,7 @@ def _paragraphs(text, versions):
 
 
 def render_notes(font_path, text, *, size=48, color="#1a2a6c", paper="A4", lined=True, seed=None,
-                 start_sheet=0, lift=0, mistakes=0.0):
+                 start_sheet=0, lift=0, mistakes=0.0, custom_paper_path=None):
     """start_sheet: which Notebook sheet page 1 uses (0 left, 1 right); later pages alternate.
     lift: pixels the text sits above the line (negative lowers it).
     mistakes: chance per word (3+ letters) of first writing it misspelled and crossing it out."""
@@ -160,7 +170,7 @@ def render_notes(font_path, text, *, size=48, color="#1a2a6c", paper="A4", lined
 
     space = font(size).getlength(" ")
     pen_px = _pen_width(font_path, size)  # cross-outs drawn with the same pen as the letters
-    sheets = _layout(paper, lined, size)
+    sheets = _layout(paper, lined, size, custom_paper_path=custom_paper_path)
     pages = []
     bg = baselines = left = right = paper_slope = slope_x0 = None
 

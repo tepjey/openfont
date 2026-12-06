@@ -5,6 +5,7 @@ import pytest
 
 from app import create_app
 from openfont.charset import CHARS
+from openfont.notes import HAS_NOTEBOOK
 from tests.fixtures import filled_page, phone_photo
 
 
@@ -147,6 +148,7 @@ def test_concurrent_settings_writes_never_corrupt(tmp_path):
     assert errors == []
 
 
+@pytest.mark.skipif(not HAS_NOTEBOOK, reason="local notebook scans not present")
 def test_notes_on_notebook_paper(client):
     upload(client, 0)
     client.post("/build")
@@ -156,6 +158,7 @@ def test_notes_on_notebook_paper(client):
     assert Image.open(io.BytesIO(r.data)).size == (1702, 2336)
 
 
+@pytest.mark.skipif(not HAS_NOTEBOOK, reason="local notebook scans not present")
 def test_notes_sheet_and_lift_params(client):
     upload(client, 0)
     client.post("/build")
@@ -169,3 +172,50 @@ def test_notes_mistakes_param(client):
     client.post("/build")
     assert client.post("/notes", json={"text": "hello world", "mistakes": 0.2}).status_code == 200
     assert client.post("/notes", json={"text": "hi", "mistakes": "lots"}).status_code == 400
+
+
+def test_explore_catalog_and_downloads(client):
+    r = client.get("/api/explore")
+    assert r.status_code == 200
+    data = r.json
+    assert len(data["fonts"]) >= 5
+    # Bundled font download
+    ttf = client.get("/api/explore/plus-jakarta-sans/download.ttf")
+    assert ttf.status_code == 200 and ttf.data[:4] == b"\x00\x01\x00\x00"
+    woff2 = client.get("/api/explore/plus-jakarta-sans/download.woff2")
+    assert woff2.status_code == 200 and woff2.data[:4] == b"wOF2"
+    # On-demand starter font build & download
+    starter = client.get("/api/explore/architect-sketch/download.ttf")
+    assert starter.status_code == 200 and starter.data[:4] == b"\x00\x01\x00\x00"
+    # Clone starter font into a Lab project
+    cloned = client.post("/api/explore/architect-sketch/clone")
+    assert cloned.status_code == 201 and cloned.json["chars"] == len(CHARS)
+    # Unknown font returns 404
+    assert client.get("/api/explore/does-not-exist/download.ttf").status_code == 404
+    assert client.post("/api/explore/plus-jakarta-sans/clone").status_code == 400
+
+
+def test_font_finder_returns_top_3_google_fonts(client):
+    import numpy as np
+    img = np.full((120, 420), 255, dtype=np.uint8)
+    cv2.putText(img, "Hello OpenFont", (20, 82), cv2.FONT_HERSHEY_SIMPLEX, 1.6, 0, 4, cv2.LINE_AA)
+    _ok, buf = cv2.imencode(".png", img)
+    r = client.post("/api/explore/find", data={"file": (io.BytesIO(buf.tobytes()), "sample.png"), "provider": "procedural"})
+    assert r.status_code == 200
+    assert r.json["method"] == "opencv"
+    matches = r.json["matches"]
+    assert len(matches) == 3
+    assert all(50 <= m["accuracy"] <= 99 and "fonts.google.com" in m["url"] for m in matches)
+
+
+def test_custom_paper_upload_and_render(client):
+    import numpy as np
+    upload(client, 0)
+    client.post("/build")
+    paper = np.full((1200, 900, 3), 245, dtype=np.uint8)
+    _ok, buf = cv2.imencode(".png", paper)
+    up = client.post("/notes/paper", data={"file": (io.BytesIO(buf.tobytes()), "paper.png")})
+    assert up.status_code == 200 and up.json["ok"] is True
+    assert client.get("/api/notes/papers").json["has_custom"] is True
+    rendered = client.post("/notes", json={"text": "Custom paper test", "paper": "Custom", "format": "png"})
+    assert rendered.status_code == 200 and rendered.mimetype == "image/png"

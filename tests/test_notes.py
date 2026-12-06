@@ -2,7 +2,9 @@ import pytest
 import cv2
 import numpy as np
 
-from openfont.notes import render_notes, save_pdf
+from openfont.notes import HAS_NOTEBOOK, render_notes, save_pdf
+
+_need_notebook = pytest.mark.skipif(not HAS_NOTEBOOK, reason="local notebook scans not present")
 
 
 def ink(img):
@@ -69,6 +71,7 @@ def test_notes_see_rebuilt_font(sample_glyphs, tmp_path):
     assert "Q" in _versions(path)
 
 
+@_need_notebook
 def test_detect_rules_on_both_notebook_sheets():
     from openfont.notes import NOTEBOOK, detect_rules
     from PIL import Image
@@ -80,6 +83,7 @@ def test_detect_rules_on_both_notebook_sheets():
         assert abs(slope) < 0.01
 
 
+@_need_notebook
 def test_notebook_notes_sit_on_rules_inside_margins(built_font):
     from openfont.notes import NOTEBOOK, detect_rules
     from PIL import Image
@@ -96,6 +100,7 @@ def test_notebook_notes_sit_on_rules_inside_margins(built_font):
     assert cols.min() >= left - 5 and cols.max() <= right
 
 
+@_need_notebook
 def test_notebook_pages_alternate_sheets(built_font):
     from openfont.notes import NOTEBOOK
     from PIL import Image
@@ -109,6 +114,7 @@ def test_notebook_pages_alternate_sheets(built_font):
         assert int(np.argmin(diffs)) == i % 2
 
 
+@_need_notebook
 def test_second_sheet_lines_start_at_its_own_margin(built_font):
     from openfont.notes import NOTEBOOK, detect_rules
     from PIL import Image
@@ -121,6 +127,7 @@ def test_second_sheet_lines_start_at_its_own_margin(built_font):
     assert abs(np.nonzero(first_line.any(axis=0))[0].min() - left) < 25
 
 
+@_need_notebook
 def test_notebook_uses_every_rule_even_at_large_size(built_font):
     from openfont.notes import NOTEBOOK, _layout, detect_rules
     from PIL import Image
@@ -136,6 +143,7 @@ def _sheet_of(page):
     return int(np.argmin([np.mean(np.abs(g - np.array(Image.open(p).convert("L")).astype(int))) for p in NOTEBOOK]))
 
 
+@_need_notebook
 def test_start_on_right_sheet_then_alternate(built_font):
     pages = render_notes(built_font, "word " * 1500, size=40, paper="Notebook", seed=0, start_sheet=1)
     assert [_sheet_of(p) for p in pages[:3]] == [1, 0, 1]

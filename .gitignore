@@ -1,6 +1,7 @@
 # Project data & local tooling
 data/
 my-font/
+openfont/papers/
 .claude/
 .superpowers/
 docs/superpowers/

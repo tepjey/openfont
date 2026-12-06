@@ -22,12 +22,11 @@
         <span>openfont</span>
       </a>
 
-      <!-- Step Pill Navigation (visible in editor views) -->
-      <nav class="header-center" id="headerSteps" aria-label="Font creation steps" hidden>
+      <!-- Step Pill Navigation (visible in Lab views: Create, Review, Build) -->
+      <nav class="header-center" id="headerSteps" aria-label="Lab font creation steps" hidden>
         <a class="step-pill" data-step="create" href="#/p/default/create">1. Create</a>
         <a class="step-pill" data-step="review" href="#/p/default/review">2. Review</a>
         <a class="step-pill" data-step="build" href="#/p/default/build">3. Build</a>
-        <a class="step-pill" data-step="notes" href="#/p/default/notes">4. Notes</a>
       </nav>
 
       <div class="header-actions">
@@ -46,32 +45,43 @@
       </div>
     </header>
 
-    <div class="shell-body">
-      <!-- Floating Left Icon Rail -->
-      <aside class="side-rail" aria-label="Workspace navigation">
-        <div class="rail-group">
-          <a class="rail-btn active" data-rail="home" href="#/" title="Dashboard" aria-label="Dashboard">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-          </a>
-          <a class="rail-btn" data-rail="create" href="#/p/default/create" title="Create Letters" aria-label="Create Letters">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
-          </a>
-          <a class="rail-btn" data-rail="review" href="#/p/default/review" title="Review Glyphs" aria-label="Review Glyphs">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-          </a>
-          <a class="rail-btn" data-rail="build" href="#/p/default/build" title="Build & Export Font" aria-label="Build and Export Font">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          </a>
-          <a class="rail-btn" data-rail="notes" href="#/p/default/notes" title="Notes Studio" aria-label="Notes Studio">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-          </a>
+    <div class="shell-body" id="shellBody">
+      <!-- Expanded Side Navigation Bar (collapsible) -->
+      <aside class="side-rail" id="sideRail" aria-label="Workspace navigation">
+        <div class="rail-top">
+          <div class="rail-header">
+            <span class="rail-section-title">Menu</span>
+            <button class="rail-toggle-btn" id="sidebarToggleBtn" type="button" title="Collapse sidebar" aria-label="Toggle sidebar" aria-expanded="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+          </div>
+          <nav class="rail-group" aria-label="Primary navigation">
+            <a class="rail-btn active" data-rail="home" href="#/" title="Home" aria-label="Home">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+              <span class="rail-label">Home</span>
+            </a>
+            <a class="rail-btn" data-rail="explore" href="#/explore" title="Explore Free Fonts" aria-label="Explore Free Fonts">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+              <span class="rail-label">Explore</span>
+            </a>
+            <a class="rail-btn" data-rail="lab" href="#/p/default/create" title="Lab (Create, Review, Build)" aria-label="Lab">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6"/><path d="M10 3v5.4a2 2 0 0 1-.4 1.2L4.2 17a2 2 0 0 0 1.6 3.2h12.4a2 2 0 0 0 1.6-3.2l-5.4-7.4a2 2 0 0 1-.4-1.2V3"/><path d="M8.5 14h7"/></svg>
+              <span class="rail-label">Lab</span>
+            </a>
+            <a class="rail-btn" data-rail="notes" href="#/p/default/notes" title="Notes Studio" aria-label="Notes">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+              <span class="rail-label">Notes</span>
+            </a>
+          </nav>
         </div>
-        <div class="rail-group">
+        <div class="rail-group rail-bottom">
           <button class="rail-btn" id="railImportBtn" type="button" title="Import .openfont.zip" aria-label="Import project zip">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <span class="rail-label">Import</span>
           </button>
           <button class="rail-btn" id="railSettingsBtn" type="button" title="AI Provider Settings" aria-label="AI Provider Settings">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/></svg>
+            <span class="rail-label">AI Settings</span>
           </button>
         </div>
       </aside>
@@ -80,18 +90,17 @@
 
       <!-- Main Workspace -->
       <main class="shell-main">
-        <!-- VIEW 0: 3-COLUMN FROSTED BENTO DASHBOARD -->
-        <section id="viewHome" class="bento-grid" aria-label="OpenFont Dashboard">
-          <!-- LEFT COLUMN -->
+        <!-- VIEW 0: CLEAN 2-COLUMN HOMEPAGE -->
+        <section id="viewHome" class="home-grid" aria-label="OpenFont Dashboard">
+          <!-- LEFT COLUMN: Active Font + Your Projects -->
           <div class="bento-col">
-            <!-- Hero Active Font Card -->
             <div class="glass-card">
               <div class="card-title-row" style="margin-bottom:8px">
                 <span class="card-kicker">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg>
                   Active Font
                 </span>
-                <a class="circle-btn navy" id="heroOpenBtn" href="#/p/default/create" title="Open active project" aria-label="Open active project" style="width:34px;height:34px;min-width:34px;min-height:34px">
+                <a class="circle-btn navy" id="heroOpenBtn" href="#/p/default/create" title="Open active project in Lab" aria-label="Open active project in Lab" style="width:34px;height:34px;min-width:34px;min-height:34px">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
                 </a>
               </div>
@@ -105,8 +114,8 @@
                   New Font
                 </button>
                 <a class="qa-btn" id="qaAiBtn" href="#/p/default/create">
-                  <span class="qa-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
-                  AI Studio
+                  <span class="qa-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6"/><path d="M10 3v5.4a2 2 0 0 1-.4 1.2L4.2 17a2 2 0 0 0 1.6 3.2h12.4a2 2 0 0 0 1.6-3.2l-5.4-7.4a2 2 0 0 1-.4-1.2V3"/></svg></span>
+                  Open Lab
                 </a>
                 <a class="qa-btn" href="/template.pdf">
                   <span class="qa-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></span>
@@ -119,7 +128,6 @@
               </div>
             </div>
 
-            <!-- Your Font Projects List (like Recent Transactions) -->
             <div class="solid-card">
               <div class="card-title-row">
                 <h2 class="card-title">Your Font Projects</h2>
@@ -127,105 +135,89 @@
               </div>
               <div class="item-list" id="projectsGrid"></div>
             </div>
-          </div>
 
-          <!-- CENTER COLUMN -->
-          <div class="bento-col">
-            <!-- Top 2 KPI Cards -->
-            <div class="kpi-pair">
-              <div class="glass-card">
-                <div class="kpi-label">Total Projects</div>
-                <div class="kpi-row">
-                  <span class="kpi-val" id="kpiProjects">1</span>
-                  <span class="pill-badge up">Local</span>
-                </div>
-              </div>
-              <div class="glass-card">
-                <div class="kpi-label">Built Fonts</div>
-                <div class="kpi-row">
-                  <span class="kpi-val" id="kpiBuilt">0</span>
-                  <span class="pill-badge">TTF/WOFF2</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- Character Coverage Chart Card (like Earning Activity) -->
-            <div class="solid-card">
-              <div class="card-title-row">
-                <h2 class="card-title">Character Coverage</h2>
-                <span class="pill-badge" id="chartProjectPill">Active</span>
-              </div>
-              <div class="chart-body">
-                <div>
-                  <div class="chart-stat-big" id="chartPct">0%</div>
-                  <div class="chart-stat-sub" id="chartVariants">0 variants ready</div>
-                </div>
-                <div class="bar-chart" id="coverageBars" aria-label="Character coverage by category"></div>
-              </div>
-            </div>
-
-            <!-- Style Presets List (like Upcoming Payments) -->
-            <div class="solid-card">
-              <div class="card-title-row">
-                <h2 class="card-title">Quick Style Presets</h2>
-                <a class="link-muted" id="presetsStudioLink" href="#/p/default/create">Studio</a>
-              </div>
-              <div class="item-list" id="dashPresetsList"></div>
-            </div>
-          </div>
-
-          <!-- RIGHT COLUMN -->
-          <div class="bento-col">
-            <!-- Quick Font Studio Card (like Send Money) -->
-            <div class="solid-card">
-              <div class="card-title-row">
-                <h2 class="card-title">Quick Font Studio</h2>
-              </div>
-
-              <div class="sub-box">
-                <div class="sub-box-row">
-                  <div class="list-left">
-                    <span class="avatar-circle" aria-hidden="true">AI</span>
-                    <div class="list-text">
-                      <div class="list-name" id="dashEngineName">Offline Style Engine</div>
-                      <div class="list-sub" id="dashEngineSub">Rule-based &middot; No API key</div>
-                    </div>
-                  </div>
-                  <button class="link-muted" id="dashChangeEngineBtn" type="button">Change</button>
-                </div>
-              </div>
-
-              <div class="sub-box">
-                <label class="field" style="margin-bottom:8px">
-                  Font Name
-                  <input type="text" id="dashFontName" placeholder="e.g. Field Notes" maxlength="60">
-                </label>
-                <label class="field">
-                  Style Prompt
-                  <textarea id="dashPrompt" rows="2" placeholder="Cozy fountain pen handwriting, gentle slant..."></textarea>
-                </label>
-              </div>
-
-              <div class="sub-box-row" style="font-size:0.8rem; color:var(--muted); margin:0 4px 14px">
-                <span>Output Format</span>
-                <strong style="color:var(--text)">83 chars &middot; 3 variants</strong>
-              </div>
-
-              <button class="pill-cta" id="dashGenerateBtn" type="button">Generate &amp; Build Font</button>
-            </div>
-
-            <!-- Metallic Live Specimen Card (like Credit Card / VISA) -->
             <a class="specimen-card" id="specimenCard" href="#/p/default/build">
               <div class="specimen-top">
-                <span>openfont</span>
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="9" y1="5" x2="9" y2="19"/></svg>
+                <span>Live Specimen</span>
+                <span class="specimen-badge" id="specimenBadge">DRAFT</span>
               </div>
               <div class="specimen-sample" id="specimenSample">Aa Bb Cc 123</div>
               <div class="specimen-bottom">
                 <span class="specimen-name" id="specimenName">My Handwriting</span>
-                <span class="specimen-badge" id="specimenBadge">TTF</span>
+                <span style="font-size:0.78rem; opacity:0.8">Open in Build &rarr;</span>
               </div>
             </a>
+          </div>
+
+          <!-- RIGHT COLUMN: Explore Free Fonts (6 cards) -->
+          <div class="bento-col">
+            <div class="solid-card home-explore-card">
+              <div class="card-title-row">
+                <div>
+                  <h2 class="card-title">Explore Free Fonts</h2>
+                  <p class="hint" style="margin:2px 0 0; font-size:0.82rem">Download starter fonts or customize them in Lab.</p>
+                </div>
+                <a class="link-muted" href="#/explore">Browse all &rarr;</a>
+              </div>
+              <div class="explore-home-grid" id="homeExploreGrid"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW EXPLORE: BUILT-IN STARTER FONTS + FONT FINDER -->
+        <section id="viewExplore" hidden aria-label="Explore Free Fonts">
+          <div class="solid-card" style="margin-bottom:18px">
+            <div class="card-title-row" style="flex-wrap:wrap">
+              <div>
+                <h2 class="card-title" style="font-size:1.2rem">Explore Free Fonts</h2>
+                <p class="hint" style="margin:4px 0 0">Download offline starter fonts (TTF &amp; WOFF2), clone them into Lab, or identify any font from an image.</p>
+              </div>
+              <div class="explore-controls">
+                <input type="text" id="exploreSampleInput" class="explore-sample-input" value="The quick brown fox jumps over 123 lazy dogs" placeholder="Type preview text..." aria-label="Preview text for fonts">
+              </div>
+            </div>
+            <div class="row" id="exploreFilterPills" role="group" aria-label="Filter fonts by category">
+              <button class="chip active" data-cat="all" type="button">All</button>
+              <button class="chip" data-cat="Handwriting" type="button">Handwriting</button>
+              <button class="chip" data-cat="Sans" type="button">Sans</button>
+              <button class="chip" data-cat="Display" type="button">Display</button>
+              <button class="chip" data-cat="Mono" type="button">Mono</button>
+            </div>
+          </div>
+
+          <div class="explore-section" id="exploreLocalSection">
+            <div class="explore-section-head">
+              <h3 class="card-title">Built-in Starter Fonts</h3>
+              <span class="pill-badge up">100% Offline &middot; Free Download</span>
+            </div>
+            <div class="explore-grid" id="exploreLocalGrid"></div>
+          </div>
+
+          <div class="solid-card explore-finder-card" id="exploreFinderSection" style="margin-top:20px">
+            <div class="card-title-row" style="flex-wrap:wrap">
+              <div>
+                <h3 class="card-title" style="font-size:1.05rem">Font Finder</h3>
+                <p class="hint" style="margin:3px 0 0">Upload an image with text and OpenFont will detect its style and match 3 similar Google Fonts.</p>
+              </div>
+              <span class="pill-badge" id="finderMethodBadge">AI Vision / OpenCV</span>
+            </div>
+            <div class="finder-layout">
+              <div class="finder-upload-col">
+                <div class="drop finder-drop" id="finderDrop" tabindex="0" role="button" aria-label="Upload font sample image">
+                  <strong>Drop a font image here</strong>, or click to browse<br>
+                  <small>PNG, JPG, WEBP &middot; Clear horizontal text works best</small>
+                </div>
+                <input type="file" id="finderFile" accept="image/*" hidden>
+                <div class="finder-preview-wrap" id="finderPreviewWrap" hidden>
+                  <img id="finderPreviewImg" alt="Uploaded font sample">
+                </div>
+              </div>
+              <div class="finder-results-col" id="finderResults">
+                <div class="finder-empty">
+                  Upload a screenshot or photo of text to see the top 3 matching Google Fonts with accuracy scores.
+                </div>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -235,12 +227,12 @@
             <div class="card-title-row">
               <h2 class="card-title" style="font-size:1.15rem">1. Create your letters</h2>
               <div class="mode-tabs" role="tablist" aria-label="Creation mode">
-                <button class="mode-tab active" id="tabAi" role="tab" aria-selected="true" type="button">Style Prompt / AI</button>
-                <button class="mode-tab" id="tabScan" role="tab" aria-selected="false" type="button">From Handwriting</button>
+                <button class="mode-tab active" id="tabScan" role="tab" aria-selected="true" type="button">From Handwriting</button>
+                <button class="mode-tab" id="tabAi" role="tab" aria-selected="false" type="button">Style Prompt / AI</button>
               </div>
             </div>
 
-            <div id="panelAi">
+            <div id="panelAi" hidden>
               <div class="sub-box">
                 <div class="sub-box-row" style="flex-wrap:wrap">
                   <div>
@@ -278,7 +270,7 @@
               </div>
             </div>
 
-            <div id="panelScan" hidden>
+            <div id="panelScan">
               <p class="hint">Print the 3-page template, fill each box with a dark pen (sitting letters on the blue baseline tick), then photograph or scan each page with all 4 black corner squares visible.</p>
               <div class="row" style="margin-bottom:16px">
                 <a class="btn secondary" href="/template.pdf">Download 3-Page Template (PDF)</a>
@@ -380,58 +372,84 @@
           </div>
         </section>
 
-        <!-- VIEW 4: NOTES STUDIO -->
+        <!-- VIEW 4: NOTES STUDIO (Standalone Single-Screen Page) -->
         <section id="viewNotes" hidden>
-          <div class="solid-card">
-            <div class="card-title-row">
-              <h2 class="card-title" style="font-size:1.15rem">4. Write handwritten notes</h2>
+          <div class="solid-card notes-shell-card">
+            <div class="card-title-row" style="margin-bottom:10px">
+              <h2 class="card-title" style="font-size:1.15rem">Notes Studio</h2>
               <div class="row">
                 <button class="secondary" id="pngBtn" type="button">Download PNG</button>
                 <button id="pdfBtn" type="button">Download PDF</button>
               </div>
             </div>
 
-            <p class="hint" id="notesNeedBuild" hidden>Build your font in <strong>Step 3</strong> first to render handwritten notes.</p>
+            <p class="hint" id="notesNeedBuild" hidden>Build your font in <strong>Lab (Step 3: Build)</strong> first to render handwritten notes.</p>
 
             <div class="notes-grid" id="notesContent">
-              <div>
+              <div class="notes-controls-col">
                 <label class="field">
                   Note text
-                  <textarea id="text" rows="7">Dear Sam,
+                  <textarea id="text" rows="5">Dear Sam,
 Thanks for the lovely dinner on Saturday. The apple pie was even better than last time!
 See you soon.</textarea>
                 </label>
 
-                <div class="row" style="margin-top:14px">
-                  <span class="inline-label">Ink:</span>
-                  <button class="swatch" type="button" data-color="#243863" style="background:#243863" title="Navy ink" aria-label="Navy ink"></button>
-                  <button class="swatch" type="button" data-color="#111827" style="background:#111827" title="Black ink" aria-label="Black ink"></button>
-                  <button class="swatch" type="button" data-color="#7f1d1d" style="background:#7f1d1d" title="Burgundy ink" aria-label="Burgundy ink"></button>
-                  <button class="swatch" type="button" data-color="#0f766e" style="background:#0f766e" title="Teal ink" aria-label="Teal ink"></button>
-                  <input type="color" id="color" value="#243863" aria-label="Custom ink color">
-                </div>
+                <div class="notes-panel">
+                  <div class="notes-control-row">
+                    <span class="notes-ctrl-label">Ink</span>
+                    <div class="row" style="gap:8px">
+                      <button class="swatch" type="button" data-color="#243863" style="background:#243863" title="Navy ink" aria-label="Navy ink"></button>
+                      <button class="swatch" type="button" data-color="#111827" style="background:#111827" title="Black ink" aria-label="Black ink"></button>
+                      <button class="swatch" type="button" data-color="#7f1d1d" style="background:#7f1d1d" title="Burgundy ink" aria-label="Burgundy ink"></button>
+                      <button class="swatch" type="button" data-color="#0f766e" style="background:#0f766e" title="Teal ink" aria-label="Teal ink"></button>
+                      <input type="color" id="color" value="#243863" aria-label="Custom ink color">
+                    </div>
+                  </div>
 
-                <div class="row" style="margin-top:14px">
-                  <label class="inline-label">Size <input type="number" id="size" min="16" max="160" value="56" style="width:5.4em"></label>
-                  <label class="inline-label">Paper
-                    <select id="paper">
-                      <option>A4</option>
-                      <option>Letter</option>
-                      <option>Notebook</option>
-                    </select>
-                  </label>
-                  <label class="inline-label" id="sheetLabel" hidden>Start on
-                    <select id="sheet">
+                  <div class="notes-control-row">
+                    <span class="notes-ctrl-label">Paper &amp; Size</span>
+                    <div class="row" style="gap:8px; flex:1; justify-content:flex-end">
+                      <input type="number" id="size" min="16" max="160" value="56" aria-label="Font size" title="Font size (px)" style="width:4.8em">
+                      <select id="paper" aria-label="Paper style" style="width:auto; min-width:110px">
+                        <option>A4</option>
+                        <option>Letter</option>
+                      </select>
+                      <button class="secondary" id="uploadPaperBtn" type="button" title="Upload your own paper background">Upload Paper</button>
+                      <input type="file" id="customPaperFile" accept="image/*" hidden>
+                    </div>
+                  </div>
+
+                  <div class="notes-control-row" id="sheetLabel" hidden>
+                    <span class="notes-ctrl-label">Start on</span>
+                    <select id="sheet" aria-label="Start sheet" style="width:auto">
                       <option value="left">Left page</option>
                       <option value="right">Right page</option>
                     </select>
-                  </label>
-                  <label class="inline-label" id="linedLabel"><input type="checkbox" id="lined" checked> Lined</label>
-                </div>
+                  </div>
 
-                <div class="row" style="margin-top:14px">
-                  <label class="inline-label">Lift text <input type="range" id="lift" min="-10" max="30" step="1" value="0"> <span id="liftOut">0 px</span></label>
-                  <label class="inline-label">Mistakes <input type="range" id="mistakes" min="0" max="2" step="0.1" value="0"> <span id="mistakesOut">Off</span></label>
+                  <div class="notes-control-row" id="linedLabel">
+                    <span class="notes-ctrl-label">Ruled Lines</span>
+                    <label class="switch">
+                      <input type="checkbox" id="lined" checked>
+                      <span class="switch-track"><span class="switch-thumb"></span></span>
+                    </label>
+                  </div>
+
+                  <div class="notes-slider-row">
+                    <div class="notes-slider-head">
+                      <span class="notes-ctrl-label">Lift text</span>
+                      <span class="pill-badge" id="liftOut">0 px</span>
+                    </div>
+                    <input type="range" class="styled-range" id="lift" min="-10" max="30" step="1" value="0">
+                  </div>
+
+                  <div class="notes-slider-row">
+                    <div class="notes-slider-head">
+                      <span class="notes-ctrl-label">Mistakes</span>
+                      <span class="pill-badge" id="mistakesOut">Off</span>
+                    </div>
+                    <input type="range" class="styled-range" id="mistakes" min="0" max="2" step="0.1" value="0">
+                  </div>
                 </div>
               </div>
 
@@ -445,14 +463,33 @@ See you soon.</textarea>
     </div>
 
     <footer class="shell-footer">
-      <span>OpenFont — Free &amp; open-source (MIT). Runs 100% locally.</span>
+      <span>OpenFont — Free &amp; open-source. Runs 100% locally.</span>
       <div class="row">
+        <button class="footer-link-btn" id="licenseBtn" type="button">License (MIT)</button>
+        <span>&middot;</span>
         <a href="https://github.com/tepjey/openfont" target="_blank" rel="noopener">GitHub</a>
         <span>&middot;</span>
         <a href="https://ko-fi.com/tepjey" target="_blank" rel="noopener">Support on Ko-fi</a>
       </div>
     </footer>
   </div>
+
+  <!-- NATIVE DIALOG: LICENSE -->
+  <dialog class="modal" id="licenseModal" aria-labelledby="licenseModalTitle">
+    <h3 id="licenseModalTitle">OpenFont License</h3>
+    <div class="license-body">
+      <p><strong>MIT License</strong> &mdash; Copyright &copy; 2026 tepjey</p>
+      <p>Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the &ldquo;Software&rdquo;), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, subject to the MIT License notice.</p>
+      <p>The Software is provided &ldquo;as is&rdquo;, without warranty of any kind.</p>
+      <hr style="border:0; border-top:1px solid var(--border); margin:12px 0">
+      <p><strong>Bundled Font Notice (SIL OFL 1.1)</strong></p>
+      <p>Plus Jakarta Sans is licensed under the SIL Open Font License, Version 1.1. Fonts you create in OpenFont belong 100% to you.</p>
+    </div>
+    <div class="modal-actions">
+      <a class="btn secondary" href="https://github.com/tepjey/openfont/blob/main/LICENSE" target="_blank" rel="noopener">View on GitHub</a>
+      <button id="licenseModalClose" type="button">Close</button>
+    </div>
+  </dialog>
 
   <!-- NATIVE DIALOG: AI SETTINGS -->
   <dialog class="modal" id="aiModal" aria-labelledby="aiModalTitle">
@@ -530,6 +567,6 @@ See you soon.</textarea>
 
   <div class="toast" id="toast" hidden role="status" aria-live="polite"></div>
 
-  <script src="/static/app.js"></script>
+  <script type="module" src="/static/js/main.js"></script>
 </body>
 </html>
